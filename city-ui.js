@@ -3,6 +3,9 @@
 
   const $=id=>document.getElementById(id);
   const count=(n,name)=>`${n} ${name}${n===1?'':'s'}`;
+  const duration=seconds=>seconds>=60?Math.floor(seconds/60)+'m '+seconds%60+'s':seconds+'s';
+  const estimateText=(estimates,closed)=>estimates?
+    'ETA · '+(closed?'Paterson closed':'Via Paterson '+duration(estimates.direct))+' · Via Livingston '+duration(estimates.detour):'';
   function text(tag,value,className) {
     const node=document.createElement(tag);
     node.textContent=value;
@@ -62,7 +65,7 @@
       const statsText=count(stats.boarded,'boarding')+' · '+count(stats.walks,'walk phase');
       $('city-counts').textContent=statsText;
     }
-    function trafficRows(rows,selected,work) {
+    function trafficRows(rows,selected,work,congestion) {
       if(watch.hidden || !traffic.open) return;
       for(const row of rows) {
         let entry=vehicles.get(row.id);
@@ -92,6 +95,21 @@
         if(status.textContent!==message) status.textContent=message;
         if(toggle.textContent!==label) toggle.textContent=label;
       }
+      $('city-congestion').hidden=!congestion;
+      if(congestion) {
+        const {queue,waiting,delay,estimates,checkingIn}=congestion;
+        const message=queue.length?count(queue.length,'car')+' queued on North Paterson'+
+          (delay?' · about '+duration(delay)+' to clear':''):
+          waiting || checkingIn?'Arrivals approaching Breese Stevens Field':'North Paterson queue clear';
+        const queueLine=$('city-congestion-queue'),eta=$('city-congestion-eta'),toggle=$('city-arrivals-toggle');
+        if(queueLine.textContent!==message) queueLine.textContent=message;
+        const next=estimateText(estimates,work?.closed);
+        eta.hidden=!next;
+        if(eta.textContent!==next) eta.textContent=next;
+        const label=waiting?'Stop new arrivals':checkingIn?'Let arrivals finish':'Start game-day arrivals';
+        if(toggle.textContent!==label) toggle.textContent=label;
+        toggle.disabled=!waiting && checkingIn;
+      }
     }
     function update(playing) {
       const choice=playing?offer():null;
@@ -114,5 +132,5 @@
     $('city-sound').addEventListener('click',toggleSound);
     return {read,toggle,update,mapRows,trafficRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
   }
-  window.MadisonCityUI={create};
+  window.MadisonCityUI={create,estimateText};
 })();

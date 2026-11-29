@@ -1446,7 +1446,8 @@
         } catch { return null; }
       },
       transit:traffic.transit,tripSnapshots:traffic.tripSnapshots,trackTrip:traffic.trackTrip,
-      roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,advanceTraffic(time,player,parked,driving=false) {
+      roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,
+      congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,parked,driving=false) {
         city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null,parked));
         traffic.advance(time,player,parked);
       },platforms:layout.stops,

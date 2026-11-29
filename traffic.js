@@ -4,6 +4,8 @@
   const T=THREE;
   const avenue='East Washington Avenue';
   const cycle=44, green=18.5, yellow=21;
+  const checkInSeconds=20;
+  const turnCommitMargin=.25;
   const signalPhase=(signal,axis,time)=>signal.cityHold?cycle-1:(time+signal.phase+axis*cycle/2)%cycle;
 
   function corridor(roads,direction) {
@@ -251,8 +253,14 @@
       const [x,z]=direct.line.sample(direct.line.length);
       const goal={x,z},id=name.toLowerCase();
       const detour=id==='paterson'?patersonDetour(roads,routes,layout,approach,first,goal):null;
+      const entry=direct.signals.find(light=>light.signal===signal);
+      if(detour) {
+        const position=direct.line.sample(entry.s).slice(0,2);
+        const stop={...entry,s:detour.line.project(...position).s};
+        detour.signals=detour.signals.filter(light=>light.signal!==signal).concat(stop).sort((a,b)=>a.s-b.s);
+      }
       const trip={id,name:name+' car',destination,goal,direct,detour,
-        start:Math.max(8,direct.signals.find(light=>light.signal===signal).s-45)};
+        start:Math.max(8,entry.s-45)};
       return [{kind:'trip',direction,line:direct.line,downtown:0,stations:[],vehicles:[],signals:direct.signals,plan:direct,trip}];
     });
   }
@@ -315,7 +323,7 @@
     return stops.sort((a,b)=>a.s-b.s);
   }
 
-  function updateRoute(route,dt,time,obstacles,city) {
+  function updateRoute(route,dt,time,obstacles,city,simTime,holdAt) {
     const {vehicles,line,stations,signals,trip,plan}=route;
     vehicles.sort((a,b)=>b.s-a.s);
     for(let index=0;index<vehicles.length;index++) {
@@ -327,6 +335,7 @@
         continue;
       }
       if(car.s>=line.length-.01) {
+        if(car.arrival) { car.finished=true;continue; }
         if(trip) {
           car.departAt ??= time+12;
           if(time<car.departAt || obstacles.some(item=>item.distance<2 && item.s<car.length+12)) continue;
@@ -349,6 +358,12 @@
       const station=stations[car.stop];
       let barrier=trip?line.length:station?.s ?? Infinity;
       let reason='Approaching destination';
+      if(car.arrival && !car.checkedIn) {
+        const at=car.arrival.checkIn;
+        if(car.s>=at-.08 && car.speed<.18) car.checkInUntil ??= simTime+checkInSeconds;
+        if(car.checkInUntil!=null && simTime>=car.checkInUntil) car.checkedIn=true;
+        else barrier=Math.min(barrier,at);
+      }
       const upcoming=signals.find(light=>light.s>=car.s-.04 && light!==car.stopAt);
       if(upcoming) {
         const gap=upcoming.s-car.s;
@@ -368,6 +383,10 @@
             reason=upcoming.signal.cityHold?'Waiting for a walk signal':'Waiting at the light';
           }
         }
+      }
+      if(holdAt!=null && holdAt>=car.s-.04 && holdAt<=barrier) {
+        barrier=holdAt;
+        reason='Waiting for room beyond the intersection';
       }
       if(leader) barrier=Math.min(barrier,leader.s-leader.length-2.4);
       for(const obstacle of obstacles) {
@@ -739,6 +758,21 @@
         route.vehicles.push(vehicle);
       }
     }
+    const trips=routes.filter(route=>route.trip);
+    const paterson=trips.find(route=>route.trip.detour);
+    const arrivals=paterson && (() => {
+      const {direct,goal}=paterson.trip;
+      const lane=direct.lanes.at(-1),entry=direct.turns[0];
+      const clearAt=lane.line.project(...direct.line.sample(entry.end).slice(0,2)).s;
+      const checkIn=lane.line.project(goal.x,goal.z).s+9;
+      const junction=layout.stops.find(stop=>stop[0]==='Paterson')?.[5]?.signal;
+      const signal=lane.signals.find(control=>control.signal===junction);
+      if(!signal) return null;
+      const cars=Array.from({length:9},()=>({...models.car(model++),arrival:null}));
+      for(const car of cars) car.body.visible=false;
+      return {lane,cars,checkIn,clearAt,signal,source:signal.s-64,waiting:0,nextSpawn:0,
+        queue:[],delay:0,estimates:null,sampleAt:0,preferDetour:false,betterSince:null};
+    })();
     const canvas=document.createElement('canvas');
     canvas.width=64; canvas.height=64;
     const ink=canvas.getContext('2d');
@@ -751,13 +785,11 @@
     const map=new T.CanvasTexture(canvas);
     const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
       new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),
-      Math.max(1,routes.reduce((sum,route)=>sum+route.vehicles.length*(route.kind==='bus'?2:1),0)));
+      Math.max(1,routes.reduce((sum,route)=>sum+route.vehicles.length*(route.kind==='bus'?2:1),0)+(arrivals?.cars.length || 0)));
     shadows.frustumCulled=false;
     shadows.count=0;
     scene.add(shadows);
     const shadow=new T.Object3D(),blockers=[],buses=[];
-    const trips=routes.filter(route=>route.trip);
-    const paterson=trips.find(route=>route.trip.detour);
     const work=paterson && (() => {
       const {direct}=paterson.trip,{start,end}=direct.turns[0];
       const [px,pz,dx,dz]=direct.line.sample(start+(end-start)*.48);
@@ -802,25 +834,92 @@
     scene.add(marker);
     let trackedTrip=null,crossLanes=new WeakMap(),simulatedTime=0;
 
-    function refreshRoadwork(time) {
+    function advanceArrivals() {
+      if(!arrivals) return;
+      const {lane,cars,source,checkIn}=arrivals;
+      for(const car of cars) if(car.finished && car.arrival) {
+        lane.vehicles.splice(lane.vehicles.indexOf(car),1);
+        car.arrival=null;
+        car.body.visible=false;
+      }
+      if(!arrivals.waiting || simulatedTime<arrivals.nextSpawn) return;
+      const car=cars.find(actor=>!actor.arrival);
+      if(!car || lane.vehicles.some(actor=>Math.abs(actor.s-source)<car.length+7)) return;
+      Object.assign(car,{arrival:arrivals,finished:false,checkedIn:false,checkInUntil:null,
+        stop:0,dwell:0,braking:false,cruise:9.8,s:source,speed:7});
+      lane.vehicles.push(car);
+      arrivals.waiting--;
+      arrivals.nextSpawn=simulatedTime+1.1;
+    }
+
+    function sampleCongestion() {
+      if(!arrivals || simulatedTime<arrivals.sampleAt) return;
+      const {lane,checkIn,clearAt,signal}=arrivals;
+      const queued=lane.vehicles.filter(car=>car.s>=clearAt-8 && car.s<=checkIn+.1 && car.speed<2.2);
+      const checkingIn=queued.filter(car=>car.arrival && !car.checkedIn);
+      // The field serves one car at a time. Cars already approaching its queue also need a turn.
+      const remainingService=cars=>cars.reduce((seconds,car)=>seconds+
+        (car.checkInUntil==null?checkInSeconds:Math.max(0,car.checkInUntil-simulatedTime)),0);
+      const queuedService=remainingService(checkingIn);
+      const approaching=lane.vehicles.filter(car=>car.arrival && !car.checkedIn && car.s>=signal.s-12 && car.s<=checkIn+.1);
+      arrivals.queue=queued.map(car=>lane.line.sample(car.s-car.length/2).slice(0,2));
+      arrivals.delay=Math.ceil(queuedService);
+      arrivals.sampleAt=simulatedTime+1;
+      const {plan,trip,vehicles:[car]}=paterson;
+      const here=plan.line.sample(car.s);
+      const {direct,detour}=trip;
+      const onApproach=direct.line.project(here[0],here[1]);
+      const restarting=car.departAt!=null;
+      const onDirect=restarting?car.length:onApproach.s;
+      const onDetour=restarting?car.length:detour.line.project(here[0],here[1]).s;
+      const estimate=(route,s)=>{
+        const cruise=Math.min(12,car.cruise);
+        const turns=route.turns.filter(turn=>turn.start>s);
+        const controls=route.signals.filter(control=>control.s>s);
+        return (route.line.length-s)/cruise+turns.length*3+
+          controls.reduce((seconds,control)=>seconds+(control.signal?5:2.5),0);
+      };
+      const base=estimate(direct,onDirect);
+      const delay=Math.max(0,(checkingIn.length?remainingService(approaching):0)-base);
+      const out=estimate(detour,onDetour);
+      const directEta=Math.ceil(base+delay),detourEta=Math.ceil(out);
+      const canChoose=restarting || onApproach.s<direct.turns[0].start-turnCommitMargin &&
+        onApproach.distance<.6 && onApproach.dx*here[2]+onApproach.dz*here[3]>.98;
+      arrivals.estimates=canChoose?{direct:directEta,detour:detourEta}:null;
+      const gain=directEta-detourEta;
+      if(!canChoose || (arrivals.preferDetour?gain>=-12:gain<=8 || approaching.length<3)) {
+        arrivals.betterSince=null;
+        return;
+      }
+      // Let a sustained advantage change the plan without bouncing between routes.
+      arrivals.betterSince ??= simulatedTime;
+      if(simulatedTime-arrivals.betterSince>=4) {
+        arrivals.preferDetour=!arrivals.preferDetour;
+        arrivals.betterSince=null;
+      }
+    }
+
+    function refreshPatersonRoute(time) {
       if(!work) return;
       const {trip,plan,vehicles:[car]}=paterson;
       const {direct,detour}=trip,turn=direct.turns[0];
-      const committed=plan===direct && car.s>=turn.start-2 && car.s<turn.end+4;
+      const committed=plan===direct && car.s>=turn.start-turnCommitMargin && car.s<turn.end+4;
       if(!work.requested || !committed) work.closed=work.requested;
       work.gate.visible=work.closed;
-      const replacement=work.closed?detour:direct;
+      const replacement=work.closed || arrivals?.preferDetour?detour:direct;
       if(plan===replacement) return;
       const restarting=car.departAt!=null && time>=car.departAt;
       const here=plan.line.sample(car.s),onApproach=direct.line.project(here[0],here[1]);
-      if(!restarting && (onApproach.s>=turn.start-2 || onApproach.distance>.6 ||
+      if(!restarting && (onApproach.s>=turn.start-turnCommitMargin || onApproach.distance>.6 ||
         onApproach.dx*here[2]+onApproach.dz*here[3]<.98)) return;
-      if(!restarting) {
-        car.routeChange={
-          reason:work.closed?'Rerouted for roadwork at Paterson':'Paterson right turn reopened',
-          previous:plan.line.remaining(car.s-car.length/2),expires:simulatedTime+22
-        };
-      }
+      const gain=arrivals?.estimates?arrivals.estimates.direct-arrivals.estimates.detour:0;
+      const savings=gain>0?' · about '+(Math.round(gain/5)*5)+'s faster':'';
+      const reason=work.closed?'Rerouted for roadwork at Paterson':
+        replacement===detour?'Rerouted around the North Paterson queue'+savings:
+        car.detourCause==='roadwork'?'Paterson right turn reopened':'North Paterson queue eased';
+      if(!restarting) car.routeChange={reason,previous:plan.line.remaining(car.s-car.length/2),expires:simulatedTime+22};
+      car.detourReason=replacement===detour?reason:null;
+      car.detourCause=replacement===detour?(work.closed?'roadwork':'queue'):null;
       Object.assign(paterson,{plan:replacement,line:replacement.line,signals:replacement.signals});
       car.s=restarting?replacement.line.length:replacement.line.project(here[0],here[1]).s;
       car.stopAt=car.stopSince=null;
@@ -853,9 +952,13 @@
       lastTime=time;
       simulatedTime+=elapsed;
       const steps=Math.ceil(elapsed*30);
-      refreshRoadwork(time);
+      advanceArrivals();
+      sampleCongestion();
+      refreshPatersonRoute(time);
       buses.length=0;
       const onPlatform=player && platformAt(player[0],player[1]);
+      const backedUp=arrivals?.lane.vehicles.some(car=>car.speed<2.2 &&
+        car.s>=arrivals.clearAt-3 && car.s-car.length<arrivals.clearAt+6);
       for(const route of routes) {
         const {line,vehicles}=route;
         const obstacles=[];
@@ -867,7 +970,12 @@
           const [x,z]=neighbor.line.sample(actor.s-actor.length/2);
           obstacles.push(line.project(x,z));
         }
-        for(let step=0;step<steps;step++) updateRoute(route,elapsed/steps,time-elapsed*(1-(step+1)/steps),obstacles,city);
+        const holdAt=backedUp && (route===arrivals.lane?arrivals.signal.s:
+          route.plan===paterson.trip.direct?route.signals.find(control=>control.signal===arrivals.signal.signal)?.s:null);
+        for(let step=0;step<steps;step++) {
+          const remainder=elapsed*(1-(step+1)/steps);
+          updateRoute(route,elapsed/steps,time-remainder,obstacles,city,simulatedTime-remainder,holdAt || null);
+        }
         if(route.kind!=='bus') continue;
         for(const actor of vehicles) {
           const [x,z,dx,dz]=line.sample(actor.s-8);
@@ -927,7 +1035,7 @@
           status:arrived?'Arrived':car.status || 'Driving',arrived,x,z,yaw:Math.atan2(dx,-dz),
           next:!arrived && nextTurn>=0?'Right onto '+plan.turns[nextTurn].street:null,
           street:completed?.street || avenue,goal:trip.goal,detour:plan===trip.detour,
-          reason:car.routeChange?.reason || (plan===trip.detour?'Detour for roadwork at Paterson':null),
+          reason:car.routeChange?.reason || car.detourReason || (plan===trip.detour?'Detour for roadwork at Paterson':null),
           previous:trip.id===id && car.routeChange?.expires>simulatedTime?car.routeChange.previous:null,
           route:trip.id===id && !arrived?line.remaining(car.s-car.length/2):null};
       });
@@ -940,7 +1048,22 @@
     function setRoadwork(closed) {
       if(!work) return;
       work.requested=closed;
-      refreshRoadwork(lastTime ?? 0);
+      refreshPatersonRoute(lastTime ?? 0);
+    }
+
+    function congestion() {
+      if(!arrivals) return null;
+      const {queue,delay,estimates,waiting,cars}=arrivals;
+      return {queue,delay,estimates,waiting,checkingIn:cars.some(car=>car.arrival && !car.checkedIn)};
+    }
+
+    function toggleArrivals() {
+      if(!arrivals) return;
+      if(arrivals.waiting) arrivals.waiting=0;
+      else if(!arrivals.cars.some(car=>car.arrival && !car.checkedIn)) {
+        arrivals.waiting=arrivals.cars.length;
+        arrivals.nextSpawn=simulatedTime;
+      }
     }
 
     function blocked(x,z,radius) {
@@ -1139,7 +1262,8 @@
       return true;
     }
 
-    return {advance,render,blocked,buses,crossingClear,tripSnapshots,roadwork,setRoadwork,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
+    return {advance,render,blocked,buses,crossingClear,tripSnapshots,roadwork,setRoadwork,
+      congestion,toggleArrivals,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
       services,summon,destinations,express}};
   }
 

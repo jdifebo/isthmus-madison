@@ -200,6 +200,9 @@ h1, h2, p { margin: 0; }
 .traffic-roadwork { display: grid; justify-items: start; gap: 5px; padding-top: 10px; }
 .traffic-roadwork p { color: #ffbc7c; font-size: 12px; }
 #map-details #map-traffic-reason { color: #ffbc7c; margin-top: 5px; }
+#city-congestion { margin-top: 9px; border-top: 1px solid var(--line); }
+#city-congestion-eta, #map-traffic-eta { font-variant-numeric: tabular-nums; }
+#city-congestion-eta { color: #d5c0f1; }
 .traffic-nearby {
   position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 2;
   max-width: calc(100% - 36px); color: #e9d8ff; border-color: #a587c8;
@@ -503,6 +506,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
           <section id="map-traffic" hidden>
             <p class="eyebrow">Tracked car</p><h3 id="map-traffic-destination"></h3><p id="map-traffic-status"></p>
             <p id="map-traffic-reason" hidden></p>
+            <p id="map-traffic-eta" hidden></p>
             <div class="map-actions"><button id="map-traffic-clear" class="glass small" type="button">Stop tracking</button></div>
           </section>
           <section id="map-objectives" hidden><h3>Objectives</h3><div id="map-objective-list" class="map-locations"></div></section>
@@ -520,6 +524,11 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <button id="city-close" class="glass small" type="button" aria-label="Close City Watch">×</button></header>
       <details id="city-traffic">
         <summary>Traffic</summary>
+        <div id="city-congestion" class="traffic-roadwork" hidden>
+          <p id="city-congestion-queue"></p>
+          <p id="city-congestion-eta" hidden></p>
+          <button id="city-arrivals-toggle" class="glass small" type="button">Start game-day arrivals</button>
+        </div>
         <div id="city-traffic-list" class="map-activity"></div>
         <div class="traffic-actions" id="city-traffic-actions" hidden>
           <button id="city-traffic-map" class="glass small" type="button">Open route map</button>
@@ -2449,6 +2458,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   const T=THREE;
   const avenue='East Washington Avenue';
   const cycle=44, green=18.5, yellow=21;
+  const checkInSeconds=20;
+  const turnCommitMargin=.25;
   const signalPhase=(signal,axis,time)=>signal.cityHold?cycle-1:(time+signal.phase+axis*cycle/2)%cycle;
 
   function corridor(roads,direction) {
@@ -2696,8 +2707,14 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const [x,z]=direct.line.sample(direct.line.length);
       const goal={x,z},id=name.toLowerCase();
       const detour=id==='paterson'?patersonDetour(roads,routes,layout,approach,first,goal):null;
+      const entry=direct.signals.find(light=>light.signal===signal);
+      if(detour) {
+        const position=direct.line.sample(entry.s).slice(0,2);
+        const stop={...entry,s:detour.line.project(...position).s};
+        detour.signals=detour.signals.filter(light=>light.signal!==signal).concat(stop).sort((a,b)=>a.s-b.s);
+      }
       const trip={id,name:name+' car',destination,goal,direct,detour,
-        start:Math.max(8,direct.signals.find(light=>light.signal===signal).s-45)};
+        start:Math.max(8,entry.s-45)};
       return [{kind:'trip',direction,line:direct.line,downtown:0,stations:[],vehicles:[],signals:direct.signals,plan:direct,trip}];
     });
   }
@@ -2760,7 +2777,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     return stops.sort((a,b)=>a.s-b.s);
   }
 
-  function updateRoute(route,dt,time,obstacles,city) {
+  function updateRoute(route,dt,time,obstacles,city,simTime,holdAt) {
     const {vehicles,line,stations,signals,trip,plan}=route;
     vehicles.sort((a,b)=>b.s-a.s);
     for(let index=0;index<vehicles.length;index++) {
@@ -2772,6 +2789,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         continue;
       }
       if(car.s>=line.length-.01) {
+        if(car.arrival) { car.finished=true;continue; }
         if(trip) {
           car.departAt ??= time+12;
           if(time<car.departAt || obstacles.some(item=>item.distance<2 && item.s<car.length+12)) continue;
@@ -2794,6 +2812,12 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const station=stations[car.stop];
       let barrier=trip?line.length:station?.s ?? Infinity;
       let reason='Approaching destination';
+      if(car.arrival && !car.checkedIn) {
+        const at=car.arrival.checkIn;
+        if(car.s>=at-.08 && car.speed<.18) car.checkInUntil ??= simTime+checkInSeconds;
+        if(car.checkInUntil!=null && simTime>=car.checkInUntil) car.checkedIn=true;
+        else barrier=Math.min(barrier,at);
+      }
       const upcoming=signals.find(light=>light.s>=car.s-.04 && light!==car.stopAt);
       if(upcoming) {
         const gap=upcoming.s-car.s;
@@ -2813,6 +2837,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
             reason=upcoming.signal.cityHold?'Waiting for a walk signal':'Waiting at the light';
           }
         }
+      }
+      if(holdAt!=null && holdAt>=car.s-.04 && holdAt<=barrier) {
+        barrier=holdAt;
+        reason='Waiting for room beyond the intersection';
       }
       if(leader) barrier=Math.min(barrier,leader.s-leader.length-2.4);
       for(const obstacle of obstacles) {
@@ -3184,6 +3212,21 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         route.vehicles.push(vehicle);
       }
     }
+    const trips=routes.filter(route=>route.trip);
+    const paterson=trips.find(route=>route.trip.detour);
+    const arrivals=paterson && (() => {
+      const {direct,goal}=paterson.trip;
+      const lane=direct.lanes.at(-1),entry=direct.turns[0];
+      const clearAt=lane.line.project(...direct.line.sample(entry.end).slice(0,2)).s;
+      const checkIn=lane.line.project(goal.x,goal.z).s+9;
+      const junction=layout.stops.find(stop=>stop[0]==='Paterson')?.[5]?.signal;
+      const signal=lane.signals.find(control=>control.signal===junction);
+      if(!signal) return null;
+      const cars=Array.from({length:9},()=>({...models.car(model++),arrival:null}));
+      for(const car of cars) car.body.visible=false;
+      return {lane,cars,checkIn,clearAt,signal,source:signal.s-64,waiting:0,nextSpawn:0,
+        queue:[],delay:0,estimates:null,sampleAt:0,preferDetour:false,betterSince:null};
+    })();
     const canvas=document.createElement('canvas');
     canvas.width=64; canvas.height=64;
     const ink=canvas.getContext('2d');
@@ -3196,13 +3239,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const map=new T.CanvasTexture(canvas);
     const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1).rotateX(-Math.PI/2),
       new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),
-      Math.max(1,routes.reduce((sum,route)=>sum+route.vehicles.length*(route.kind==='bus'?2:1),0)));
+      Math.max(1,routes.reduce((sum,route)=>sum+route.vehicles.length*(route.kind==='bus'?2:1),0)+(arrivals?.cars.length || 0)));
     shadows.frustumCulled=false;
     shadows.count=0;
     scene.add(shadows);
     const shadow=new T.Object3D(),blockers=[],buses=[];
-    const trips=routes.filter(route=>route.trip);
-    const paterson=trips.find(route=>route.trip.detour);
     const work=paterson && (() => {
       const {direct}=paterson.trip,{start,end}=direct.turns[0];
       const [px,pz,dx,dz]=direct.line.sample(start+(end-start)*.48);
@@ -3247,25 +3288,92 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     scene.add(marker);
     let trackedTrip=null,crossLanes=new WeakMap(),simulatedTime=0;
 
-    function refreshRoadwork(time) {
+    function advanceArrivals() {
+      if(!arrivals) return;
+      const {lane,cars,source,checkIn}=arrivals;
+      for(const car of cars) if(car.finished && car.arrival) {
+        lane.vehicles.splice(lane.vehicles.indexOf(car),1);
+        car.arrival=null;
+        car.body.visible=false;
+      }
+      if(!arrivals.waiting || simulatedTime<arrivals.nextSpawn) return;
+      const car=cars.find(actor=>!actor.arrival);
+      if(!car || lane.vehicles.some(actor=>Math.abs(actor.s-source)<car.length+7)) return;
+      Object.assign(car,{arrival:arrivals,finished:false,checkedIn:false,checkInUntil:null,
+        stop:0,dwell:0,braking:false,cruise:9.8,s:source,speed:7});
+      lane.vehicles.push(car);
+      arrivals.waiting--;
+      arrivals.nextSpawn=simulatedTime+1.1;
+    }
+
+    function sampleCongestion() {
+      if(!arrivals || simulatedTime<arrivals.sampleAt) return;
+      const {lane,checkIn,clearAt,signal}=arrivals;
+      const queued=lane.vehicles.filter(car=>car.s>=clearAt-8 && car.s<=checkIn+.1 && car.speed<2.2);
+      const checkingIn=queued.filter(car=>car.arrival && !car.checkedIn);
+      // The field serves one car at a time. Cars already approaching its queue also need a turn.
+      const remainingService=cars=>cars.reduce((seconds,car)=>seconds+
+        (car.checkInUntil==null?checkInSeconds:Math.max(0,car.checkInUntil-simulatedTime)),0);
+      const queuedService=remainingService(checkingIn);
+      const approaching=lane.vehicles.filter(car=>car.arrival && !car.checkedIn && car.s>=signal.s-12 && car.s<=checkIn+.1);
+      arrivals.queue=queued.map(car=>lane.line.sample(car.s-car.length/2).slice(0,2));
+      arrivals.delay=Math.ceil(queuedService);
+      arrivals.sampleAt=simulatedTime+1;
+      const {plan,trip,vehicles:[car]}=paterson;
+      const here=plan.line.sample(car.s);
+      const {direct,detour}=trip;
+      const onApproach=direct.line.project(here[0],here[1]);
+      const restarting=car.departAt!=null;
+      const onDirect=restarting?car.length:onApproach.s;
+      const onDetour=restarting?car.length:detour.line.project(here[0],here[1]).s;
+      const estimate=(route,s)=>{
+        const cruise=Math.min(12,car.cruise);
+        const turns=route.turns.filter(turn=>turn.start>s);
+        const controls=route.signals.filter(control=>control.s>s);
+        return (route.line.length-s)/cruise+turns.length*3+
+          controls.reduce((seconds,control)=>seconds+(control.signal?5:2.5),0);
+      };
+      const base=estimate(direct,onDirect);
+      const delay=Math.max(0,(checkingIn.length?remainingService(approaching):0)-base);
+      const out=estimate(detour,onDetour);
+      const directEta=Math.ceil(base+delay),detourEta=Math.ceil(out);
+      const canChoose=restarting || onApproach.s<direct.turns[0].start-turnCommitMargin &&
+        onApproach.distance<.6 && onApproach.dx*here[2]+onApproach.dz*here[3]>.98;
+      arrivals.estimates=canChoose?{direct:directEta,detour:detourEta}:null;
+      const gain=directEta-detourEta;
+      if(!canChoose || (arrivals.preferDetour?gain>=-12:gain<=8 || approaching.length<3)) {
+        arrivals.betterSince=null;
+        return;
+      }
+      // Let a sustained advantage change the plan without bouncing between routes.
+      arrivals.betterSince ??= simulatedTime;
+      if(simulatedTime-arrivals.betterSince>=4) {
+        arrivals.preferDetour=!arrivals.preferDetour;
+        arrivals.betterSince=null;
+      }
+    }
+
+    function refreshPatersonRoute(time) {
       if(!work) return;
       const {trip,plan,vehicles:[car]}=paterson;
       const {direct,detour}=trip,turn=direct.turns[0];
-      const committed=plan===direct && car.s>=turn.start-2 && car.s<turn.end+4;
+      const committed=plan===direct && car.s>=turn.start-turnCommitMargin && car.s<turn.end+4;
       if(!work.requested || !committed) work.closed=work.requested;
       work.gate.visible=work.closed;
-      const replacement=work.closed?detour:direct;
+      const replacement=work.closed || arrivals?.preferDetour?detour:direct;
       if(plan===replacement) return;
       const restarting=car.departAt!=null && time>=car.departAt;
       const here=plan.line.sample(car.s),onApproach=direct.line.project(here[0],here[1]);
-      if(!restarting && (onApproach.s>=turn.start-2 || onApproach.distance>.6 ||
+      if(!restarting && (onApproach.s>=turn.start-turnCommitMargin || onApproach.distance>.6 ||
         onApproach.dx*here[2]+onApproach.dz*here[3]<.98)) return;
-      if(!restarting) {
-        car.routeChange={
-          reason:work.closed?'Rerouted for roadwork at Paterson':'Paterson right turn reopened',
-          previous:plan.line.remaining(car.s-car.length/2),expires:simulatedTime+22
-        };
-      }
+      const gain=arrivals?.estimates?arrivals.estimates.direct-arrivals.estimates.detour:0;
+      const savings=gain>0?' · about '+(Math.round(gain/5)*5)+'s faster':'';
+      const reason=work.closed?'Rerouted for roadwork at Paterson':
+        replacement===detour?'Rerouted around the North Paterson queue'+savings:
+        car.detourCause==='roadwork'?'Paterson right turn reopened':'North Paterson queue eased';
+      if(!restarting) car.routeChange={reason,previous:plan.line.remaining(car.s-car.length/2),expires:simulatedTime+22};
+      car.detourReason=replacement===detour?reason:null;
+      car.detourCause=replacement===detour?(work.closed?'roadwork':'queue'):null;
       Object.assign(paterson,{plan:replacement,line:replacement.line,signals:replacement.signals});
       car.s=restarting?replacement.line.length:replacement.line.project(here[0],here[1]).s;
       car.stopAt=car.stopSince=null;
@@ -3298,9 +3406,13 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       lastTime=time;
       simulatedTime+=elapsed;
       const steps=Math.ceil(elapsed*30);
-      refreshRoadwork(time);
+      advanceArrivals();
+      sampleCongestion();
+      refreshPatersonRoute(time);
       buses.length=0;
       const onPlatform=player && platformAt(player[0],player[1]);
+      const backedUp=arrivals?.lane.vehicles.some(car=>car.speed<2.2 &&
+        car.s>=arrivals.clearAt-3 && car.s-car.length<arrivals.clearAt+6);
       for(const route of routes) {
         const {line,vehicles}=route;
         const obstacles=[];
@@ -3312,7 +3424,12 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           const [x,z]=neighbor.line.sample(actor.s-actor.length/2);
           obstacles.push(line.project(x,z));
         }
-        for(let step=0;step<steps;step++) updateRoute(route,elapsed/steps,time-elapsed*(1-(step+1)/steps),obstacles,city);
+        const holdAt=backedUp && (route===arrivals.lane?arrivals.signal.s:
+          route.plan===paterson.trip.direct?route.signals.find(control=>control.signal===arrivals.signal.signal)?.s:null);
+        for(let step=0;step<steps;step++) {
+          const remainder=elapsed*(1-(step+1)/steps);
+          updateRoute(route,elapsed/steps,time-remainder,obstacles,city,simulatedTime-remainder,holdAt || null);
+        }
         if(route.kind!=='bus') continue;
         for(const actor of vehicles) {
           const [x,z,dx,dz]=line.sample(actor.s-8);
@@ -3372,7 +3489,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           status:arrived?'Arrived':car.status || 'Driving',arrived,x,z,yaw:Math.atan2(dx,-dz),
           next:!arrived && nextTurn>=0?'Right onto '+plan.turns[nextTurn].street:null,
           street:completed?.street || avenue,goal:trip.goal,detour:plan===trip.detour,
-          reason:car.routeChange?.reason || (plan===trip.detour?'Detour for roadwork at Paterson':null),
+          reason:car.routeChange?.reason || car.detourReason || (plan===trip.detour?'Detour for roadwork at Paterson':null),
           previous:trip.id===id && car.routeChange?.expires>simulatedTime?car.routeChange.previous:null,
           route:trip.id===id && !arrived?line.remaining(car.s-car.length/2):null};
       });
@@ -3385,7 +3502,22 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     function setRoadwork(closed) {
       if(!work) return;
       work.requested=closed;
-      refreshRoadwork(lastTime ?? 0);
+      refreshPatersonRoute(lastTime ?? 0);
+    }
+
+    function congestion() {
+      if(!arrivals) return null;
+      const {queue,delay,estimates,waiting,cars}=arrivals;
+      return {queue,delay,estimates,waiting,checkingIn:cars.some(car=>car.arrival && !car.checkedIn)};
+    }
+
+    function toggleArrivals() {
+      if(!arrivals) return;
+      if(arrivals.waiting) arrivals.waiting=0;
+      else if(!arrivals.cars.some(car=>car.arrival && !car.checkedIn)) {
+        arrivals.waiting=arrivals.cars.length;
+        arrivals.nextSpawn=simulatedTime;
+      }
     }
 
     function blocked(x,z,radius) {
@@ -3584,7 +3716,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       return true;
     }
 
-    return {advance,render,blocked,buses,crossingClear,tripSnapshots,roadwork,setRoadwork,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
+    return {advance,render,blocked,buses,crossingClear,tripSnapshots,roadwork,setRoadwork,
+      congestion,toggleArrivals,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
       services,summon,destinations,express}};
   }
 
@@ -5792,7 +5925,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity,trip,roadwork}=state;
+      const {player,target,route,points,buses,car,activity,trip,roadwork,congestion}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -5862,6 +5995,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
       if(roadwork?.closed) flag(roadwork.x,roadwork.z,'goal','#ffab63');
+      for(const [x,z] of congestion?.queue || []) flag(x,z,'place','#ffbf62');
       if(trip) {
         flag(trip.goal.x,trip.goal.z,'goal',colors.traffic,true);
         if(!trip.arrived) flag(trip.x,trip.z,'car',colors.traffic,true,trip.yaw+angle);
@@ -6435,6 +6569,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   const $=id=>document.getElementById(id);
   const count=(n,name)=>`${n} ${name}${n===1?'':'s'}`;
+  const duration=seconds=>seconds>=60?Math.floor(seconds/60)+'m '+seconds%60+'s':seconds+'s';
+  const estimateText=(estimates,closed)=>estimates?
+    'ETA · '+(closed?'Paterson closed':'Via Paterson '+duration(estimates.direct))+' · Via Livingston '+duration(estimates.detour):'';
   function text(tag,value,className) {
     const node=document.createElement(tag);
     node.textContent=value;
@@ -6494,7 +6631,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const statsText=count(stats.boarded,'boarding')+' · '+count(stats.walks,'walk phase');
       $('city-counts').textContent=statsText;
     }
-    function trafficRows(rows,selected,work) {
+    function trafficRows(rows,selected,work,congestion) {
       if(watch.hidden || !traffic.open) return;
       for(const row of rows) {
         let entry=vehicles.get(row.id);
@@ -6524,6 +6661,21 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         if(status.textContent!==message) status.textContent=message;
         if(toggle.textContent!==label) toggle.textContent=label;
       }
+      $('city-congestion').hidden=!congestion;
+      if(congestion) {
+        const {queue,waiting,delay,estimates,checkingIn}=congestion;
+        const message=queue.length?count(queue.length,'car')+' queued on North Paterson'+
+          (delay?' · about '+duration(delay)+' to clear':''):
+          waiting || checkingIn?'Arrivals approaching Breese Stevens Field':'North Paterson queue clear';
+        const queueLine=$('city-congestion-queue'),eta=$('city-congestion-eta'),toggle=$('city-arrivals-toggle');
+        if(queueLine.textContent!==message) queueLine.textContent=message;
+        const next=estimateText(estimates,work?.closed);
+        eta.hidden=!next;
+        if(eta.textContent!==next) eta.textContent=next;
+        const label=waiting?'Stop new arrivals':checkingIn?'Let arrivals finish':'Start game-day arrivals';
+        if(toggle.textContent!==label) toggle.textContent=label;
+        toggle.disabled=!waiting && checkingIn;
+      }
     }
     function update(playing) {
       const choice=playing?offer():null;
@@ -6546,7 +6698,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('city-sound').addEventListener('click',toggleSound);
     return {read,toggle,update,mapRows,trafficRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
   }
-  window.MadisonCityUI={create};
+  window.MadisonCityUI={create,estimateText};
 })();
 
 </script>
@@ -8093,7 +8245,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         } catch { return null; }
       },
       transit:traffic.transit,tripSnapshots:traffic.tripSnapshots,trackTrip:traffic.trackTrip,
-      roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,advanceTraffic(time,player,parked,driving=false) {
+      roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,
+      congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,parked,driving=false) {
         city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null,parked));
         traffic.advance(time,player,parked);
       },platforms:layout.stops,
@@ -8275,7 +8428,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const traffic=engine?.tripSnapshots(trackedTrip) || [];
     const trip=traffic.find(row=>row.id===trackedTrip);
     const roadwork=engine?.roadwork();
-    cityUI?.trafficRows(traffic,trackedTrip,roadwork);
+    const congestion=engine?.congestion();
+    cityUI?.trafficRows(traffic,trackedTrip,roadwork,congestion);
     const nearby=$('traffic-nearby');
     nearbyTrip=null;
     if(!expanded && (state==='walk' || state==='drive')) {
@@ -8299,11 +8453,14 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const reason=$('map-traffic-reason');
       reason.hidden=!trip.reason;
       reason.textContent=trip.reason?(trip.reason+(trip.previous?' · Gray dashes show the previous route.':'')):'';
+      const eta=$('map-traffic-eta');
+      eta.textContent=trip.id==='paterson'?MadisonCityUI.estimateText(congestion?.estimates,roadwork?.closed):'';
+      eta.hidden=!eta.textContent;
     }
     fieldMap.draw({player:player(),target,route,points:points.map(point=>{
       const [x,z]=point.marker || [point.x,point.z];
       return {x,z,transit:point.transit};
-    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip,roadwork});
+    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip,roadwork,congestion});
     if(expanded) cityUI?.mapRows(target);
     const meters=target?route?.distance ?? Math.hypot(x-target.x,z-target.z):0;
     const length=meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m';
@@ -8949,6 +9106,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const work=engine.roadwork();
       if(!work) return;
       engine.setRoadwork(!work.requested);
+      selectTrip('paterson');
+    });
+    $('city-arrivals-toggle').addEventListener('click',()=>{
+      engine.toggleArrivals();
       selectTrip('paterson');
     });
     $('map-traffic-clear').addEventListener('click',()=>selectTrip(null));

@@ -157,7 +157,7 @@
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity,trip,roadwork}=state;
+      const {player,target,route,points,buses,car,activity,trip,roadwork,congestion}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -227,6 +227,7 @@
       if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
       if(roadwork?.closed) flag(roadwork.x,roadwork.z,'goal','#ffab63');
+      for(const [x,z] of congestion?.queue || []) flag(x,z,'place','#ffbf62');
       if(trip) {
         flag(trip.goal.x,trip.goal.z,'goal',colors.traffic,true);
         if(!trip.arrived) flag(trip.x,trip.z,'car',colors.traffic,true,trip.yaw+angle);

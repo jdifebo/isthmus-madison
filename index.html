@@ -13,7 +13,7 @@
   <meta name="madison-trees" content="assets/madison-boughs.webp">
   <meta name="madison-pediments" content="assets/madison-pediments.jpg">
   <title>Isthmus · Downtown Madison</title>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <main id="game" aria-label="Downtown Madison open world">
@@ -123,6 +123,7 @@
           <section id="map-traffic" hidden>
             <p class="eyebrow">Tracked car</p><h3 id="map-traffic-destination"></h3><p id="map-traffic-status"></p>
             <p id="map-traffic-reason" hidden></p>
+            <p id="map-traffic-eta" hidden></p>
             <div class="map-actions"><button id="map-traffic-clear" class="glass small" type="button">Stop tracking</button></div>
           </section>
           <section id="map-objectives" hidden><h3>Objectives</h3><div id="map-objective-list" class="map-locations"></div></section>
@@ -140,6 +141,11 @@
         <button id="city-close" class="glass small" type="button" aria-label="Close City Watch">×</button></header>
       <details id="city-traffic">
         <summary>Traffic</summary>
+        <div id="city-congestion" class="traffic-roadwork" hidden>
+          <p id="city-congestion-queue"></p>
+          <p id="city-congestion-eta" hidden></p>
+          <button id="city-arrivals-toggle" class="glass small" type="button">Start game-day arrivals</button>
+        </div>
         <div id="city-traffic-list" class="map-activity"></div>
         <div class="traffic-actions" id="city-traffic-actions" hidden>
           <button id="city-traffic-map" class="glass small" type="button">Open route map</button>
@@ -225,7 +231,7 @@
   <script src="homes.js?v=5"></script>
   <script src="places.js"></script>
   <script src="landscape.js?v=10"></script>
-  <script src="traffic.js?v=10"></script>
+  <script src="traffic.js?v=11"></script>
   <script src="parking.js?v=2"></script>
   <script src="market.js"></script>
   <script src="dispatch.js"></script>
@@ -235,11 +241,11 @@
   <script src="pedestrians.js?v=5"></script>
   <script src="streetscape.js?v=5"></script>
   <script src="navigation.js?v=2"></script>
-  <script src="field-map.js?v=4"></script>
+  <script src="field-map.js?v=5"></script>
   <script src="city.js?v=3"></script>
-  <script src="city-ui.js?v=4"></script>
+  <script src="city-ui.js?v=5"></script>
   <script src="city-sound.js"></script>
-  <script src="world.js?v=17"></script>
-  <script src="game.js?v=16"></script>
+  <script src="world.js?v=18"></script>
+  <script src="game.js?v=17"></script>
 </body>
 </html>

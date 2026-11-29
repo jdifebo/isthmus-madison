@@ -108,7 +108,8 @@
     const traffic=engine?.tripSnapshots(trackedTrip) || [];
     const trip=traffic.find(row=>row.id===trackedTrip);
     const roadwork=engine?.roadwork();
-    cityUI?.trafficRows(traffic,trackedTrip,roadwork);
+    const congestion=engine?.congestion();
+    cityUI?.trafficRows(traffic,trackedTrip,roadwork,congestion);
     const nearby=$('traffic-nearby');
     nearbyTrip=null;
     if(!expanded && (state==='walk' || state==='drive')) {
@@ -132,11 +133,14 @@
       const reason=$('map-traffic-reason');
       reason.hidden=!trip.reason;
       reason.textContent=trip.reason?(trip.reason+(trip.previous?' · Gray dashes show the previous route.':'')):'';
+      const eta=$('map-traffic-eta');
+      eta.textContent=trip.id==='paterson'?MadisonCityUI.estimateText(congestion?.estimates,roadwork?.closed):'';
+      eta.hidden=!eta.textContent;
     }
     fieldMap.draw({player:player(),target,route,points:points.map(point=>{
       const [x,z]=point.marker || [point.x,point.z];
       return {x,z,transit:point.transit};
-    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip,roadwork});
+    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip,roadwork,congestion});
     if(expanded) cityUI?.mapRows(target);
     const meters=target?route?.distance ?? Math.hypot(x-target.x,z-target.z):0;
     const length=meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m';
@@ -782,6 +786,10 @@
       const work=engine.roadwork();
       if(!work) return;
       engine.setRoadwork(!work.requested);
+      selectTrip('paterson');
+    });
+    $('city-arrivals-toggle').addEventListener('click',()=>{
+      engine.toggleArrivals();
       selectTrip('paterson');
     });
     $('map-traffic-clear').addEventListener('click',()=>selectTrip(null));

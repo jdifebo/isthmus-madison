@@ -33,6 +33,8 @@ Open **Traffic** in City Watch to follow the pilot cars at Blair and Paterson. S
 
 Choose **Close Paterson right turn** in City Watch to simulate roadwork. The Paterson car can detour via North Livingston and East Mifflin to the same destination. Its prior route appears briefly in gray on the map. Choose **Reopen right turn** to restore access.
 
+Choose **Start game-day arrivals** to send cars to Breese Stevens Field. Amber dots on the map mark the North Paterson queue. The Paterson pilot compares the estimated travel times and can take Livingston when the queue makes that route faster.
+
 ## Controls
 
 | Action | Input |

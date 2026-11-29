@@ -184,6 +184,9 @@ h1, h2, p { margin: 0; }
 .traffic-roadwork { display: grid; justify-items: start; gap: 5px; padding-top: 10px; }
 .traffic-roadwork p { color: #ffbc7c; font-size: 12px; }
 #map-details #map-traffic-reason { color: #ffbc7c; margin-top: 5px; }
+#city-congestion { margin-top: 9px; border-top: 1px solid var(--line); }
+#city-congestion-eta, #map-traffic-eta { font-variant-numeric: tabular-nums; }
+#city-congestion-eta { color: #d5c0f1; }
 .traffic-nearby {
   position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 2;
   max-width: calc(100% - 36px); color: #e9d8ff; border-color: #a587c8;
