@@ -31,6 +31,8 @@ Press **L** for City Watch and its activity feed. Turn on **Sound** there to hea
 
 Open **Traffic** in City Watch to follow the pilot cars at Blair and Paterson. Select a car to see its planned route on the field map, along with its current street, destination, and why it is waiting. The **See route** button also appears when one of those cars is nearby.
 
+Choose **Close Paterson right turn** in City Watch to simulate roadwork. The Paterson car can detour via North Livingston and East Mifflin to the same destination. Its prior route appears briefly in gray on the map. Choose **Reopen right turn** to restore access.
+
 ## Controls
 
 | Action | Input |

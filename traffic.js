@@ -167,7 +167,69 @@
     });
   }
 
-  function pilotTrips(routes,layout) {
+  function tripPlan(lanes,junctions,first,last,layout) {
+    const points=[],turns=[],stops=[];
+    const section=(line,from,to)=>{
+      for(let s=from;s<to;s+=4) points.push(line.sample(s).slice(0,2));
+      points.push(line.sample(to).slice(0,2));
+    };
+    let from=first;
+    for(const [i,junction] of junctions.entries()) {
+      const inbound=lanes[i].line,outbound=lanes[i+1].line;
+      const {x,z,signal,street}=junction;
+      const stop=signal && lanes[i].signals.find(light=>light.signal===signal);
+      if(signal && !stop) return null;
+      const near=inbound.project(x,z).s,far=outbound.project(x,z).s;
+      const enter=stop?Math.max(near-16,stop.s+1.6):near-8;
+      const leave=far+(stop?22:9);
+      if(enter<=from || leave>=outbound.length) return null;
+      const [ax,az,adx,adz]=inbound.sample(enter),[bx,bz,bdx,bdz]=outbound.sample(leave);
+      if(adx*bdz-adz*bdx<.5) return null;
+      const reach=Math.hypot(bx-ax,bz-az)*.48;
+      const curve=new T.CubicBezierCurve(
+        new T.Vector2(ax,az),new T.Vector2(ax+adx*reach,az+adz*reach),
+        new T.Vector2(bx-bdx*reach,bz-bdz*reach),new T.Vector2(bx,bz)
+      );
+      section(inbound,from,enter);
+      points.push(...curve.getPoints(16).slice(1).map(point=>[point.x,point.y]));
+      turns.push({street,entry:[ax,az],exit:[bx,bz]});
+      stops.push({signal,axis:stop?.axis,at:inbound.sample(stop?.s ?? enter-2).slice(0,2)});
+      from=leave;
+    }
+    if(last<=from) return null;
+    section(lanes.at(-1).line,from,last);
+    const line=path(points);
+    const markers=turns.map(({entry,exit,street})=>({street,start:line.project(...entry).s,end:line.project(...exit).s}));
+    const signals=signalsAlong(line,layout).filter(light=>!stops.some(stop=>stop.signal===light.signal));
+    for(const {signal,axis,at} of stops) signals.push({signal,axis,s:line.project(...at).s});
+    signals.sort((a,b)=>a.s-b.s);
+    return {line,signals,turns:markers,lanes};
+  }
+
+  function patersonDetour(roads,routes,layout,approach,first,goal) {
+    const exit=routes.find(route=>route.name==='Paterson Street' && route.direction===1);
+    if(!exit) return null;
+    const local=(name,east)=>{
+      const edges=roads.filter(([street,kind])=>street===name && kind<2);
+      const oriented=edges.filter(edge=>!edge[7] || (edge[4].at(-1)[0]>edge[4][0][0])===east).map(edge=>{
+        const points=edge[4];
+        return (points.at(-1)[0]>points[0][0])===east?edge:[...edge.slice(0,4),points.slice().reverse()];
+      });
+      const chain=longestChain(oriented);
+      return chain.length?{line:runningLane(chain,'local',[]),signals:[],vehicles:[]}:null;
+    };
+    const livingston='North Livingston Street',mifflin='East Mifflin Street',paterson='North Paterson Street';
+    const north=local(livingston,false),east=local(mifflin,true);
+    const signal=layout.signals.find(light=>Math.hypot(light.x-729.2,light.z+707.6)<6);
+    if(!signal || !north || !east) return null;
+    // These mapped junctions on Mifflin have stop control on the detour's approaches.
+    const junctions=[{x:signal.x,z:signal.z,signal,street:livingston},
+      {x:637.7,z:-800.9,street:mifflin},{x:783.9,z:-939.6,street:paterson}];
+    const last=exit.line.project(goal.x,goal.z).s;
+    return tripPlan([approach,north,east,exit],junctions,first,last,layout);
+  }
+
+  function pilotTrips(roads,routes,layout) {
     const sites=[
       {name:'Blair',direction:1,street:'South Blair Street',destination:'South Blair near East Wilson',end:145},
       {name:'Paterson',direction:-1,street:'North Paterson Street',destination:'Breese Stevens Field block',end:57}
@@ -184,21 +246,14 @@
       const turnFrom=Math.max(crossing-16,stop.s+1.6);
       const turnTo=outbound.project(signal.x,signal.z).s+22;
       const first=Math.max(10,turnFrom-220),last=Math.min(outbound.length-12,turnTo+end);
-      const [ax,az,adx,adz]=inbound.sample(turnFrom),[bx,bz,bdx,bdz]=outbound.sample(turnTo);
-      if(last<=turnTo || adx*bdz-adz*bdx<.5) return [];
-      const reach=Math.hypot(bx-ax,bz-az)*.48;
-      const curve=new T.CubicBezierCurve(
-        new T.Vector2(ax,az),new T.Vector2(ax+adx*reach,az+adz*reach),
-        new T.Vector2(bx-bdx*reach,bz-bdz*reach),new T.Vector2(bx,bz)
-      ).getPoints(16).map(point=>[point.x,point.y]);
-      const section=(line,from,to)=>Array.from({length:Math.ceil((to-from)/4)+1},(_,i)=>
-        line.sample(Math.min(to,from+i*4)).slice(0,2));
-      const line=path([...section(inbound,first,turnFrom),...curve,...section(outbound,turnTo,last)]);
-      const turn={...stop,s:line.project(...inbound.sample(stop.s).slice(0,2)).s};
-      const signals=signalsAlong(line,layout).filter(light=>light.signal!==signal).concat(turn).sort((a,b)=>a.s-b.s);
-      const trip={id:name.toLowerCase(),name:name+' car',destination,street,approach,exit,
-        turn:line.project(bx,bz).s,start:Math.max(8,turn.s-45)};
-      return [{kind:'trip',direction,line,downtown:0,stations:[],vehicles:[],signals,trip}];
+      const direct=tripPlan([approach,exit],[{x:signal.x,z:signal.z,signal,street}],first,last,layout);
+      if(!direct) return [];
+      const [x,z]=direct.line.sample(direct.line.length);
+      const goal={x,z},id=name.toLowerCase();
+      const detour=id==='paterson'?patersonDetour(roads,routes,layout,approach,first,goal):null;
+      const trip={id,name:name+' car',destination,goal,direct,detour,
+        start:Math.max(8,direct.signals.find(light=>light.signal===signal).s-45)};
+      return [{kind:'trip',direction,line:direct.line,downtown:0,stations:[],vehicles:[],signals:direct.signals,plan:direct,trip}];
     });
   }
 
@@ -244,7 +299,7 @@
       routes.push({kind:'local',name,direction:1,line,downtown:0,signals:signalsAlong(line,layout),stations:[],vehicles:[]});
     }
     routes.push(...crossStreetRoutes(data.roads,layout));
-    routes.push(...pilotTrips(routes,layout));
+    routes.push(...pilotTrips(data.roads,routes,layout));
     return {routes,curbs};
   }
 
@@ -261,7 +316,7 @@
   }
 
   function updateRoute(route,dt,time,obstacles,city) {
-    const {vehicles,line,stations,signals,trip}=route;
+    const {vehicles,line,stations,signals,trip,plan}=route;
     vehicles.sort((a,b)=>b.s-a.s);
     for(let index=0;index<vehicles.length;index++) {
       const car=vehicles[index],leader=vehicles[index-1];
@@ -278,6 +333,9 @@
           car.departAt=null;
           car.s=car.length;
           car.speed=0;
+          car.stopAt=null;
+          car.stopSince=null;
+          car.routeChange=null;
           continue;
         }
         const queue=vehicles.at(-1);
@@ -291,13 +349,24 @@
       const station=stations[car.stop];
       let barrier=trip?line.length:station?.s ?? Infinity;
       let reason='Approaching destination';
-      const upcoming=signals.find(light=>light.s>=car.s-.04);
+      const upcoming=signals.find(light=>light.s>=car.s-.04 && light!==car.stopAt);
       if(upcoming) {
-        const phase=signalPhase(upcoming.signal,upcoming.axis,time);
         const gap=upcoming.s-car.s;
-        if((phase>=yellow || phase>=green && gap>=car.speed*car.speed/8.4) && upcoming.s<barrier) {
-          barrier=upcoming.s;
-          reason=upcoming.signal.cityHold?'Waiting for a walk signal':'Waiting at the light';
+        if(!upcoming.signal) {
+          if(gap<=.09 && car.speed<.18) car.stopSince ??= time;
+          if(car.stopSince!=null && time-car.stopSince>=1.2) {
+            car.stopAt=upcoming;
+            car.stopSince=null;
+          } else {
+            barrier=upcoming.s;
+            reason='Stopping at the stop sign';
+          }
+        } else {
+          const phase=signalPhase(upcoming.signal,upcoming.axis,time);
+          if((phase>=yellow || phase>=green && gap>=car.speed*car.speed/8.4) && upcoming.s<barrier) {
+            barrier=upcoming.s;
+            reason=upcoming.signal.cityHold?'Waiting for a walk signal':'Waiting at the light';
+          }
         }
       }
       if(leader) barrier=Math.min(barrier,leader.s-leader.length-2.4);
@@ -309,7 +378,7 @@
       }
       const space=Math.max(0,barrier-car.s);
       let limit=car.cruise;
-      if(trip && Math.abs(car.s-trip.turn+9)<24) limit=Math.min(limit,5);
+      if(plan?.turns.some(turn=>car.s>turn.start-10 && car.s<turn.end+3)) limit=Math.min(limit,5);
       if(route.downtown && (route.direction>0?car.s<route.downtown+10:car.s>line.length-route.downtown-27)) {
         const [,,dx,dz]=line.sample(car.s-8),[,,ex,ez]=line.sample(car.s+15);
         limit=Math.min(8.8,4.25+5.1*Math.max(0,dx*ex+dz*ez));
@@ -688,10 +757,75 @@
     scene.add(shadows);
     const shadow=new T.Object3D(),blockers=[],buses=[];
     const trips=routes.filter(route=>route.trip);
+    const paterson=trips.find(route=>route.trip.detour);
+    const work=paterson && (() => {
+      const {direct}=paterson.trip,{start,end}=direct.turns[0];
+      const [px,pz,dx,dz]=direct.line.sample(start+(end-start)*.48);
+      const x=px-dz*4.25,z=pz+dx*4.25;
+      const gate=new T.Group();
+      const orange=new T.MeshLambertMaterial({color:0xe58b31}),white=new T.MeshLambertMaterial({color:0xece2b7});
+      const face=signTexture('RIGHT TURN CLOSED','#e58b31','#1d2425');
+      const {box}=geo;
+      box(gate,2.26,.14,.15,0,.66,0,white);
+      for(const side of [-1,1]) {
+        box(gate,.10,.8,.12,side*.88,.4,0,orange);
+        box(gate,.45,.07,.44,side*.88,.05,0,white);
+      }
+      const sign=new T.Mesh(new T.PlaneGeometry(2.3,.48),face);
+      sign.position.set(0,1,.10);
+      gate.add(sign);
+      gate.position.set(x,geo.ground(x,z)+.22,z);
+      gate.rotation.y=Math.atan2(-dx,-dz);
+      gate.visible=false;
+      scene.add(gate);
+      const pole=new T.MeshLambertMaterial({color:0x657477});
+      const red=new T.MeshBasicMaterial({color:0xb53732});
+      const stopFace=signTexture('STOP','#b53732','#fffbe2');
+      for(const stop of paterson.trip.detour.signals.filter(control=>!control.signal)) {
+        const [sx,sz,ux,uz]=paterson.trip.detour.line.sample(stop.s);
+        const signpost=new T.Group();
+        const rx=sx-uz*3.7,rz=sz+ux*3.7;
+        const head=new T.Mesh(new T.CircleGeometry(.38,8,Math.PI/8),red);
+        const label=new T.Mesh(new T.PlaneGeometry(.51,.14),stopFace);
+        box(signpost,.065,2.05,.065,0,1.03,0,pole);
+        head.position.set(0,2.23,.04);
+        label.position.set(0,2.23,.05);
+        signpost.add(head,label);
+        signpost.position.set(rx,geo.ground(rx,rz)+.12,rz);
+        signpost.rotation.y=Math.atan2(-ux,-uz);
+        scene.add(signpost);
+      }
+      return {x,z,gate,requested:false,closed:false};
+    })();
     const marker=new T.Mesh(new T.SphereGeometry(.23,10,6),new T.MeshBasicMaterial({color:0xd8bdff}));
     marker.visible=false;
     scene.add(marker);
-    let trackedTrip=null;
+    let trackedTrip=null,crossLanes=new WeakMap(),simulatedTime=0;
+
+    function refreshRoadwork(time) {
+      if(!work) return;
+      const {trip,plan,vehicles:[car]}=paterson;
+      const {direct,detour}=trip,turn=direct.turns[0];
+      const committed=plan===direct && car.s>=turn.start-2 && car.s<turn.end+4;
+      if(!work.requested || !committed) work.closed=work.requested;
+      work.gate.visible=work.closed;
+      const replacement=work.closed?detour:direct;
+      if(plan===replacement) return;
+      const restarting=car.departAt!=null && time>=car.departAt;
+      const here=plan.line.sample(car.s),onApproach=direct.line.project(here[0],here[1]);
+      if(!restarting && (onApproach.s>=turn.start-2 || onApproach.distance>.6 ||
+        onApproach.dx*here[2]+onApproach.dz*here[3]<.98)) return;
+      if(!restarting) {
+        car.routeChange={
+          reason:work.closed?'Rerouted for roadwork at Paterson':'Paterson right turn reopened',
+          previous:plan.line.remaining(car.s-car.length/2),expires:simulatedTime+22
+        };
+      }
+      Object.assign(paterson,{plan:replacement,line:replacement.line,signals:replacement.signals});
+      car.s=restarting?replacement.line.length:replacement.line.project(here[0],here[1]).s;
+      car.stopAt=car.stopSince=null;
+      crossLanes=new WeakMap();
+    }
 
     function pose(line,s) {
       const [x,z,dx,dz]=line.sample(s);
@@ -717,7 +851,9 @@
     function advance(time,player,parked) {
       const elapsed=lastTime===undefined?0:Math.min(.25,Math.max(0,time-lastTime));
       lastTime=time;
+      simulatedTime+=elapsed;
       const steps=Math.ceil(elapsed*30);
+      refreshRoadwork(time);
       buses.length=0;
       const onPlatform=player && platformAt(player[0],player[1]);
       for(const route of routes) {
@@ -725,8 +861,7 @@
         const obstacles=[];
         if(player && !(onPlatform && route.kind==='bus')) obstacles.push(line.project(player[0],player[1]));
         if(parked) obstacles.push(line.project(parked.x,parked.z));
-        const neighbors=route.trip?[route.trip.approach,route.trip.exit]:
-          trips.filter(pilot=>pilot.trip.approach===route || pilot.trip.exit===route);
+        const neighbors=route.plan?route.plan.lanes:trips.filter(pilot=>pilot.plan.lanes.includes(route));
         for(const neighbor of neighbors) for(const actor of neighbor.vehicles) {
           if(actor.departAt) continue;
           const [x,z]=neighbor.line.sample(actor.s-actor.length/2);
@@ -783,16 +918,29 @@
     }
 
     function tripSnapshots(id) {
-      return trips.map(({line,trip,vehicles:[car]})=>{
+      return trips.map(({line,trip,plan,vehicles:[car]})=>{
         const arrived=car.s>=line.length-.01;
         const [x,z,dx,dz]=line.sample(arrived?line.length:car.s-car.length/2);
-        const [gx,gz]=line.sample(line.length);
-        const position=car.s<trip.turn?avenue:trip.street;
-        return {id:trip.id,name:trip.name,destination:trip.destination,street:position,
+        const nextTurn=plan.turns.findIndex(turn=>car.s<turn.end);
+        const completed=nextTurn<0?plan.turns.at(-1):plan.turns[nextTurn-1];
+        return {id:trip.id,name:trip.name,destination:trip.destination,
           status:arrived?'Arrived':car.status || 'Driving',arrived,x,z,yaw:Math.atan2(dx,-dz),
-          next:!arrived && car.s<trip.turn?'Right onto '+trip.street:null,
-          goal:{x:gx,z:gz},route:trip.id===id && !arrived?line.remaining(car.s-car.length/2):null};
+          next:!arrived && nextTurn>=0?'Right onto '+plan.turns[nextTurn].street:null,
+          street:completed?.street || avenue,goal:trip.goal,detour:plan===trip.detour,
+          reason:car.routeChange?.reason || (plan===trip.detour?'Detour for roadwork at Paterson':null),
+          previous:trip.id===id && car.routeChange?.expires>simulatedTime?car.routeChange.previous:null,
+          route:trip.id===id && !arrived?line.remaining(car.s-car.length/2):null};
       });
+    }
+
+    function roadwork() {
+      return work?{x:work.x,z:work.z,requested:work.requested,closed:work.closed}:null;
+    }
+
+    function setRoadwork(closed) {
+      if(!work) return;
+      work.requested=closed;
+      refreshRoadwork(lastTime ?? 0);
     }
 
     function blocked(x,z,radius) {
@@ -968,7 +1116,6 @@
         waiting:city?.status(platform.id) || 0};
     }
 
-    const crossLanes=new WeakMap();
     function crossingClear(a,b,playerCar,parked) {
       const occupied=(x,z,range)=>geo.segmentDistance(x,z,a.x,a.z,b.x,b.z)<range*range;
       if(playerCar && occupied(playerCar[0],playerCar[1],3.65) || parked && occupied(parked.x,parked.z,3.05)) return false;
@@ -992,7 +1139,7 @@
       return true;
     }
 
-    return {advance,render,blocked,buses,crossingClear,tripSnapshots,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
+    return {advance,render,blocked,buses,crossingClear,tripSnapshots,roadwork,setRoadwork,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
       services,summon,destinations,express}};
   }
 

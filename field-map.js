@@ -108,7 +108,7 @@
       }
     }
     function frameTrip(trip) {
-      const points=trip.route?.length?trip.route:[[trip.x,trip.z]];
+      const points=[...(trip.route || []),...(trip.previous || []),[trip.x,trip.z],[trip.goal.x,trip.goal.z]];
       const east=points.map(point=>point[0]),south=points.map(point=>point[1]);
       const minX=Math.min(...east),maxX=Math.max(...east),minZ=Math.min(...south),maxZ=Math.max(...south);
       center=[(minX+maxX)/2,(minZ+maxZ)/2];
@@ -157,7 +157,7 @@
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity,trip}=state;
+      const {player,target,route,points,buses,car,activity,trip,roadwork}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -173,10 +173,11 @@
       ctx.drawImage(base,west-view.x,north-view.z,east-west,south-north);
       ctx.restore();
 
-      if(trip?.route?.length>1) {
+      for(const [points,color] of [[trip?.previous,'#c2c5cb'],[trip?.route,colors.traffic]]) {
+        if(!points || points.length<2) continue;
         ctx.save();
-        ctx.beginPath();path(ctx,trip.route.map(([x,z])=>project(x,z)));
-        ctx.strokeStyle=colors.traffic;
+        ctx.beginPath();path(ctx,points.map(([x,z])=>project(x,z)));
+        ctx.strokeStyle=color;
         ctx.lineWidth=expanded?5:3;
         ctx.setLineDash([9,5]);ctx.stroke();ctx.restore();
       }
@@ -225,6 +226,7 @@
       for(const [x,z,dx,dz,boarding] of buses) flag(x,z,'bus',boarding?'#b7f1db':colors.bus,false,Math.atan2(dx,-dz)+angle);
       if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
+      if(roadwork?.closed) flag(roadwork.x,roadwork.z,'goal','#ffab63');
       if(trip) {
         flag(trip.goal.x,trip.goal.z,'goal',colors.traffic,true);
         if(!trip.arrived) flag(trip.x,trip.z,'car',colors.traffic,true,trip.yaw+angle);

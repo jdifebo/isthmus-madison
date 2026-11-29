@@ -62,7 +62,7 @@
       const statsText=count(stats.boarded,'boarding')+' · '+count(stats.walks,'walk phase');
       $('city-counts').textContent=statsText;
     }
-    function trafficRows(rows,selected) {
+    function trafficRows(rows,selected,work) {
       if(watch.hidden || !traffic.open) return;
       for(const row of rows) {
         let entry=vehicles.get(row.id);
@@ -78,10 +78,20 @@
         }
         const active=String(selected===row.id);
         if(entry.button.getAttribute('aria-pressed')!==active) entry.button.setAttribute('aria-pressed',active);
-        const info=row.name+' · '+row.street+' · '+row.status;
+        const info=[row.name,row.street,row.status,row.reason].filter(Boolean).join(' · ');
         if(entry.status.textContent!==info) entry.status.textContent=info;
       }
       $('city-traffic-actions').hidden=!selected;
+      $('city-roadwork').hidden=!work;
+      if(work) {
+        const status=$('city-roadwork-status'),toggle=$('city-roadwork-toggle');
+        const pendingTrip=rows.some(row=>row.id==='paterson' && !row.detour);
+        const message=work.closed?(pendingTrip?'Right turn closed. The next Paterson trip will detour.':'Paterson right turn closed for roadwork'):
+          work.requested?'Closing after the car clears the turn':'Paterson right turn open';
+        const label=work.requested?(work.closed?'Reopen right turn':'Cancel closure'):'Close Paterson right turn';
+        if(status.textContent!==message) status.textContent=message;
+        if(toggle.textContent!==label) toggle.textContent=label;
+      }
     }
     function update(playing) {
       const choice=playing?offer():null;

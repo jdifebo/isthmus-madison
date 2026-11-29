@@ -107,7 +107,8 @@
     const target=destination(),route=gps(target);
     const traffic=engine?.tripSnapshots(trackedTrip) || [];
     const trip=traffic.find(row=>row.id===trackedTrip);
-    cityUI?.trafficRows(traffic,trackedTrip);
+    const roadwork=engine?.roadwork();
+    cityUI?.trafficRows(traffic,trackedTrip,roadwork);
     const nearby=$('traffic-nearby');
     nearbyTrip=null;
     if(!expanded && (state==='walk' || state==='drive')) {
@@ -128,11 +129,14 @@
     if(trip) {
       $('map-traffic-destination').textContent=trip.destination;
       $('map-traffic-status').textContent=[trip.street,trip.status,trip.next].filter(Boolean).join(' · ');
+      const reason=$('map-traffic-reason');
+      reason.hidden=!trip.reason;
+      reason.textContent=trip.reason?(trip.reason+(trip.previous?' · Gray dashes show the previous route.':'')):'';
     }
     fieldMap.draw({player:player(),target,route,points:points.map(point=>{
       const [x,z]=point.marker || [point.x,point.z];
       return {x,z,transit:point.transit};
-    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip});
+    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip,roadwork});
     if(expanded) cityUI?.mapRows(target);
     const meters=target?route?.distance ?? Math.hypot(x-target.x,z-target.z):0;
     const length=meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m';
@@ -774,6 +778,12 @@
     $('city-traffic').addEventListener('toggle',drawMap);
     $('city-traffic-map').addEventListener('click',()=>setMap(true));
     $('city-traffic-clear').addEventListener('click',()=>selectTrip(null));
+    $('city-roadwork-toggle').addEventListener('click',()=>{
+      const work=engine.roadwork();
+      if(!work) return;
+      engine.setRoadwork(!work.requested);
+      selectTrip('paterson');
+    });
     $('map-traffic-clear').addEventListener('click',()=>selectTrip(null));
     $('home').addEventListener('click',returnTitle);
     $('map-home').addEventListener('click',returnTitle);
