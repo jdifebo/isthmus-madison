@@ -3,7 +3,7 @@
 
   const T=THREE;
 
-  function create(scene,geo) {
+  function create(scene,geo,interiors,evening) {
     const {box,cylinder,ground,batch,mergeLandmark,pavingMaterial}=geo;
     const root=new T.Group();
     root.name='Campaign places';
@@ -39,7 +39,38 @@
       });
     }
 
-    function display(cheese,variant) {
+    function display(cheese,variant,column=0,columns=1) {
+      if(interiors) {
+        const glass=new T.MeshStandardMaterial({map:interiors,roughness:.16,metalness:.16});
+        glass.onBeforeCompile=shader=>{
+          shader.uniforms.evening=evening;
+          const perRoom=columns/2;
+          shader.uniforms.roomTile={value:new T.Vector2(Math.floor(column/perRoom),cheese?0:1)};
+          shader.uniforms.windowSlice={value:new T.Vector2(column%perRoom,perRoom)};
+          shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 eyeInPane;')
+            .replace('#include <begin_vertex>',`
+              #include <begin_vertex>
+              vec3 toEye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
+              eyeInPane=toEye*mat3(modelMatrix);
+            `);
+          shader.fragmentShader=shader.fragmentShader.replace('#include <common>',`
+            #include <common>
+            varying vec3 eyeInPane;
+            uniform vec2 roomTile,windowSlice;
+            uniform float evening;
+          `).replace('#include <map_fragment>',`
+            vec2 parallax=clamp(eyeInPane.xy/max(.2,eyeInPane.z)*.105,vec2(-.14),vec2(.14));
+            vec2 inside=vec2((windowSlice.x+vMapUv.x)/windowSlice.y,vMapUv.y*.76+.07);
+            inside=inside*.72+.14-parallax;
+            vec3 displayColor=texture2D(map,(roomTile+inside)*.5).rgb;
+            diffuseColor.rgb=displayColor*.26;
+          `).replace('#include <emissivemap_fragment>',`
+            #include <emissivemap_fragment>
+            totalEmissiveRadiance+=displayColor*(.58+.31*evening);
+          `);
+        };
+        return glass;
+      }
       const random=geo.random((cheese?387:815)+variant*67);
       return texture(384,320,(ctx,w,h)=>{
         const wall=ctx.createLinearGradient(0,0,0,h);
@@ -103,13 +134,13 @@
       facade.add(solids);
       const put=(w,h,d,x,y,z,material)=>box(solids,w,h,d,x,y,z,material);
       const frame=cheese?charcoal:steel,awning=cheese?blue:red;
-      const displays=[0,1,2,3].map(variant=>display(cheese,variant)),cols=cheese?4:6,bay=(width-.45)/cols;
+      const cols=cheese?4:6,bay=(width-.45)/cols;
       put(width,3.5,.16,0,1.78,.09,frame);
       for(let i=0;i<cols;i++) {
         const u=(i-(cols-1)*.5)*bay,door=cheese?i===2:i===0||i===cols-1;
         const bottom=door?.15:.66;
         const height=2.78-bottom;
-        plane(facade,bay-.13,height,u,bottom+height*.5,.184,displays[door?3:i%3]);
+        plane(facade,bay-.13,height,u,bottom+height*.5,.184,display(cheese,door?3:i%3,i,cols));
         put(.054,height,.075,u,bottom+height*.5,.211,frame);
         put(bay-.09,.072,.07,u,2.34,.217,frame);
         put(bay-.09,.095,.075,u,bottom,.212,frame);

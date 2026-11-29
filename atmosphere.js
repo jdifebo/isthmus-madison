@@ -6,9 +6,9 @@
     { top:0x3569af, haze:0xb3cbda, glow:0xffebc8, lit:0xfff4db, shade:0x667d9d,
       direction:[-.54,.64,.36], warmth:0xffedda, ambient:0xc4ddfa, bounce:0x7d7760, sun:2.35, fill:1.38,
       deep:0x144553, shallow:0x438b81, fog:0xc5d8dd, density:.00036, exposure:1.17 },
-    { top:0x344d83, haze:0xd4aaa4, glow:0xffa158, lit:0xffcf9a, shade:0x6c637f,
-      direction:[-.94,.205,-.35], warmth:0xffb36c, ambient:0xa5c1ee, bounce:0x987758, sun:2.85, fill:1.35,
-      deep:0x183647, shallow:0x517b78, fog:0xd0aaa5, density:.00042, exposure:1.24 },
+    { top:0x4879a2, haze:0xe5c7af, glow:0xffb071, lit:0xffe4c0, shade:0x89899c,
+      direction:[-.88,.295,-.38], warmth:0xffcf94, ambient:0xc4d7ec, bounce:0x9c8575, sun:2.60, fill:1.20,
+      deep:0x234851, shallow:0x568480, fog:0xd7c0ad, density:.00056, exposure:1.14 },
     { top:0x152f64, haze:0x877fa8, glow:0xff8392, lit:0xd2a3c4, shade:0x42537e,
       direction:[-.91,.082,-.42], warmth:0x9daeea, ambient:0xa4b6f0, bounce:0x6d5c75, sun:.84, fill:1.05,
       deep:0x192a4e, shallow:0x526687, fog:0x8583a4, density:.00042, exposure:1.13 }
@@ -74,8 +74,10 @@
 
   const airShader=`
     uniform sampler2D cloudMap;
+    uniform sampler2D cloudPlate;
     uniform vec3 skyTop, skyHaze, sunGlow, cloudLit, cloudShade, sun, sunlight;
-    uniform float time, dusk;
+    uniform float time, dusk, sunset;
+    uniform vec3 horizonColor;
 
     vec3 airColor(vec3 ray, float disc) {
       float h=max(0.,ray.y);
@@ -98,6 +100,19 @@
     }
 
     vec3 addClouds(vec3 color, vec3 ray, vec3 viewer) {
+      #ifdef CLOUD_PANORAMA
+        vec3 dir=normalize(ray+vec3(viewer.x*.000009,0.,viewer.z*.000009));
+        float u=atan(dir.z,dir.x)*.159155+.5+time*.000012;
+        float v=asin(clamp(dir.y,0.,1.))*.63662;
+        vec3 plate=texture2D(cloudPlate,vec2(u,v)).rgb;
+        float cloud=smoothstep(.22,.91,plate.r/max(.025,plate.b));
+        vec3 grade=mix(vec3(.86,.94,1.04),mix(vec3(.84,.84,1.),vec3(1.66,.98,.67),cloud),sunset);
+        grade=mix(grade,mix(vec3(.20,.24,.50),vec3(.60,.37,.52),cloud),dusk);
+        float horizon=exp(-max(ray.y,0.)*9.);
+        vec3 photo=mix(plate*grade,skyHaze,horizon*.86);
+        vec3 glow=color-mix(skyTop,skyHaze,horizon);
+        return mix(photo,skyTop,smoothstep(.86,1.,v))+glow*(1.-.33*cloud);
+      #else
       float y=max(ray.y,.035);
       vec2 drift=vec2(time*.00012,-time*.000038);
       vec2 uv=(viewer.xz+ray.xz*(1230.-viewer.y)/y)*.000071+drift+vec2(.28,.71);
@@ -113,18 +128,21 @@
       float veil=texture2D(cloudMap,uv*.53+vec2(.22,.41)).r;
       float feather=smoothstep(.59,.75,veil)*smoothstep(.09,.28,y)*.18;
       return mix(color,cloudLit,feather*(1.-body));
+      #endif
     }
   `;
 
-  function create(scene,water,bounds,polygons) {
+  function create(scene,water,bounds,polygons,sky,facades) {
+    if(sky) sky.wrapS=T.RepeatWrapping;
     const air={
       cloudMap:{value:cloudTexture()}, sun:{value:new T.Vector3()},
+      cloudPlate:{value:sky},sunset:{value:0},horizonColor:{value:new T.Color()},
       skyTop:{value:new T.Color()}, skyHaze:{value:new T.Color()}, sunGlow:{value:new T.Color()},
       cloudLit:{value:new T.Color()}, cloudShade:{value:new T.Color()}, sunlight:{value:new T.Color()},
       time:{value:0}, dusk:{value:0}
     };
     const dome=new T.Mesh(new T.SphereGeometry(7750,30,20),new T.ShaderMaterial({
-      uniforms:air, side:T.BackSide, depthWrite:false,
+      uniforms:air, defines:sky?{CLOUD_PANORAMA:1}:{}, side:T.BackSide, depthWrite:false,
       vertexShader:`
         varying vec3 direction;
         void main() {
@@ -141,19 +159,46 @@
           gl_FragColor=vec4(color+(grain-.5)*.002,1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
+          #ifndef SKY_PROBE
+            gl_FragColor.rgb=mix(linearToOutputTexel(vec4(horizonColor,1.)).rgb,gl_FragColor.rgb,smoothstep(-.006,.067,ray.y));
+          #endif
         }
       `
     }));
     dome.renderOrder=-20;
     scene.add(dome);
 
+    // A small sky probe gives polished stone, metal and vehicles the same light as the lake.
+    const probeScene=new T.Scene(),probeMaterial=dome.material.clone();
+    probeMaterial.uniforms={...air,streetMap:{value:facades}};
+    probeMaterial.defines={...dome.material.defines,SKY_PROBE:1};
+    probeMaterial.fragmentShader='uniform sampler2D streetMap;\n'+probeMaterial.fragmentShader.replace('float grain=',`
+      if(ray.y<0.) color=mix(skyHaze*.50,vec3(.082,.077,.063)*(1.-dusk*.68),smoothstep(0.,.28,-ray.y));
+      `+(facades?`
+      // A representative street surrounds the probe, supplying a broken roofline in glossy materials.
+      float side=abs(ray.x);
+      vec2 hit=ray.zy/max(.001,side)*13.+vec2(0.,2.);
+      float block=floor(hit.x/15.);
+      float roof=7.+fract(sin(block*53.+sign(ray.x)*17.)*1343.78)*10.;
+      if(side>.24 && hit.y>0. && hit.y<roof) {
+        vec2 bay=fract(hit/vec2(3.8,3.3));
+        vec2 tile=vec2(mod(block,2.),step(3.3,hit.y));
+        vec3 brick=texture2D(streetMap,(bay*.99+.005+tile)*.5).rgb;
+        color=brick*mix(vec3(.51,.56,.61),sunlight*1.2,step(0.,-ray.x*sun.x))*(1.-dusk*.63);
+      }
+      `:'')+`
+      float grain=`);
+    const probeDome=new T.Mesh(dome.geometry,probeMaterial);
+    probeDome.scale.setScalar(.001);
+    probeScene.add(probeDome);
+    const probes=[];
     const waves={...T.UniformsUtils.clone(T.UniformsLib.fog),...air,
       deep:{value:new T.Color()}, shallow:{value:new T.Color()},
       coast:{value:shoreTexture(polygons,bounds)}, extent:{value:new T.Vector4(...bounds)},
       mirrorMap:{value:null}, mirrorMatrix:{value:new T.Matrix4()}, mirrorMix:{value:0}
     };
     const surface=new T.ShaderMaterial({
-      uniforms:waves, fog:true, side:T.DoubleSide,
+      uniforms:waves, defines:dome.material.defines, fog:true, side:T.DoubleSide,
       vertexShader:`
         uniform mat4 mirrorMatrix;
         varying vec4 mirrorPosition;
@@ -180,19 +225,17 @@
           vec3 eye=normalize(cameraPosition-surface);
           float viewDistance=distance(cameraPosition,surface);
           float fineFade=1.-smoothstep(160.,1150.,viewDistance);
-          float rolling=sin(dot(p,vec2(.041,.054))-time*.74);
+          vec2 windField=texture2D(cloudMap,p*.00086+vec2(time*.00008,.57)).rg-.5;
+          float rolling=sin(dot(p,vec2(.041,.054))-time*.74+windField.x*7.);
           float a=dot(p,vec2(.26,.48))+time*1.3+rolling*.82;
           float b=dot(p,vec2(-.34,.23))+time*.96+rolling*.33;
           float c=dot(p,vec2(.93,.76))-time*2.4+sin(p.y*.18);
           float d=dot(p,vec2(-1.27,.88))+time*2.1;
-          vec2 tilt=.043*vec2(.47,.88)*cos(a)+.025*vec2(-.83,.56)*cos(b)
+          vec2 tilt=windField*.040+.043*vec2(.47,.88)*cos(a)*(1.-smoothstep(.5,3.,fwidth(a)))+.025*vec2(-.83,.56)*cos(b)*(1.-smoothstep(.5,3.,fwidth(b)))
             +fineFade*(.019*vec2(.77,.63)*cos(c)+.013*vec2(-.83,.57)*cos(d));
           vec3 normal=normalize(vec3(tilt.x,1.,tilt.y));
           vec3 reflected=reflect(-eye,normal);
-          vec3 reflection=airColor(reflected,0.);
-          float softCloud=texture2D(cloudMap,
-            (p+reflected.xz*(1230./max(.04,reflected.y)))*.000071+vec2(.28+time*.00012,.71)).r;
-          reflection=mix(reflection,cloudLit,smoothstep(.48,.67,softCloud)*smoothstep(.025,.22,reflected.y)*.48);
+          vec3 reflection=addClouds(airColor(reflected,0.),reflected,cameraPosition);
           if(mirrorMix>.001) {
             vec2 hit=mirrorPosition.xy/max(.001,mirrorPosition.w)*.5+.5+tilt*.062;
             vec2 margin=min(hit,1.-hit);
@@ -219,6 +262,7 @@
         }
       `
     });
+    surface.extensions.derivatives=true;
     const lake=water.mesh(surface);
     scene.add(lake);
 
@@ -264,13 +308,22 @@
     }
 
     return {
-      setLight(index) {
+      setLight(index,renderer) {
         const mood=skies[index];
         const colors={skyTop:mood.top,skyHaze:mood.haze,sunGlow:mood.glow,cloudLit:mood.lit,
           cloudShade:mood.shade,sunlight:mood.glow,deep:mood.deep,shallow:mood.shallow};
         for(const [name,color] of Object.entries(colors)) waves[name].value.set(color);
         air.sun.value.set(...mood.direction).normalize();
         air.dusk.value=index===2?1:0;
+        air.sunset.value=index===1?1:0;
+        air.horizonColor.value.set(mood.fog);
+        if(!probes[index]) {
+          const target=new T.WebGLCubeRenderTarget(64);
+          const camera=new T.CubeCamera(.1,16,target);
+          camera.update(renderer,probeScene);
+          probes[index]=target;
+        }
+        scene.environment=probes[index].texture;
         last=-Infinity;
         return {...mood,sunDirection:air.sun.value};
       },

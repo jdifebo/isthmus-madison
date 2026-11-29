@@ -15,13 +15,13 @@
       shared.set(tag,out);
       return out;
     }
-    for(const [name,kind,,bridge,line,rapid,driveway] of roads) {
+    for(const [name,kind,width,bridge,line,rapid,driveway,oneWay] of roads) {
       if(driveway) continue;
       let prior;
       for(const [x,z] of line) {
         const next=node(x,z);
         if(prior && prior!==next) {
-          const edge={a:prior,b:next,name,kind,bridge,oneWay:Boolean(rapid),splits:[]};
+          const edge={a:prior,b:next,name,kind,width,bridge,oneWay:Boolean(oneWay || rapid),splits:[]};
           edges.push(edge);
           for(let ix=Math.floor(Math.min(prior.x,x)/cellSize);ix<=Math.floor(Math.max(prior.x,x)/cellSize);ix++) {
             for(let iz=Math.floor(Math.min(prior.z,z)/cellSize);iz<=Math.floor(Math.max(prior.z,z)/cellSize);iz++) {
@@ -73,7 +73,7 @@
     for(const edge of edges) {
       const cuts=[edge.a,...edge.splits.sort((a,b)=>a.t-b.t).map(cut=>cut.node),edge.b];
       edge.sections=[];
-      const style={name:edge.name,car:edge.kind<2 || edge.kind===4,oneWay:edge.oneWay};
+      const style={name:edge.name,car:edge.kind<2 || edge.kind===4,oneWay:edge.oneWay,width:edge.width};
       for(let i=1;i<cuts.length;i++) {
         const a=cuts[i-1],b=cuts[i];
         if(a===b) continue;
@@ -93,7 +93,11 @@
         }
       }
       const sorted=results.sort((a,b)=>a.offset-b.offset),result=[];
-      const limit=Math.min(105,(sorted[0]?.offset ?? 0)+(car?16:21));
+      const closest=sorted[0];
+      const onOneWay=car && closest?.edge.oneWay && closest.offset<=closest.edge.width/2+.65;
+      // A driver on a one-way street must reach a legal exit before leaving its lane.
+      const snapTolerance=onOneWay?.65:car?16:21;
+      const limit=Math.min(105,(closest?.offset ?? 0)+snapTolerance);
       for(const pick of sorted) {
         if(result.length===9 || pick.offset>limit) break;
         result.push(pick);
@@ -126,8 +130,8 @@
       return first;
     }
     function plan(start,end,mode) {
-      if(distance(start,end)<20) return {points:[start,end],distance:distance(start,end),hint:'Destination nearby'};
       const car=mode==='drive',access=car?2.6:1.5;
+      if(!car && distance(start,end)<20) return {points:[start,end],distance:distance(start,end),hint:'Destination nearby'};
       const from=nearby(start,car),to=nearby(end,car);
       if(!from.length || !to.length) return null;
       const costs=new Float64Array(nodes.length).fill(Infinity),previous=new Array(nodes.length),queue=[],terminal=new Map();

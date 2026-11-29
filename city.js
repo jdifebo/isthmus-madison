@@ -12,7 +12,7 @@
     {id:'paterson',name:'North Paterson Street',title:'Breese Stevens meetup',x:846,z:-876,yaw:.72,start:63,period:188,duration:62,stop:'paterson',direction:-1}
   ];
 
-  function create(geo,layout,routes,market) {
+  function create(geo,routes,market) {
     const rng=geo.random(66291),people=Array.from({length:size},(_,id)=>({id,phase:'idle'}));
     const coaches=routes.filter(route=>route.kind==='bus');
     const platforms=new Map(),crossings=new Map(),projects=new Set(),log=[];
@@ -105,7 +105,7 @@
       const platform=platforms.get(key(id,1));
       if(!platform) return;
       const station=platform.stop;
-      const signal=layout.signals.find(row=>dist(row,station)<12);
+      const {signal}=station;
       if(!signal) return;
       const align=signal.axes.map(axis=>Math.abs(axis.dx*station.dx+axis.dz*station.dz));
       const axis=align[0]>=align[1]?0:1;

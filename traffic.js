@@ -141,6 +141,29 @@
     return {line,downtown:line.length-highway.length};
   }
 
+  function crossStreetRoutes(roads,layout) {
+    return layout.stops.flatMap(([station,,,,,{signal}={}])=>{
+      if(!signal) return [];
+      const name=station+' Street',streetNames=['North '+name,'South '+name];
+      const edges=roads.filter(([street,kind,,bridge])=>!bridge && kind<2 && streetNames.includes(street));
+      return [1,-1].flatMap(direction=>{
+        const oriented=edges.flatMap(road=>{
+          const [,,,,points,,,oneWay]=road;
+          const travel=(points.at(-1)[1]-points[0][1])*direction;
+          if(travel>0) return [road];
+          if(travel===0 || oneWay) return [];
+          return [[...road.slice(0,4),points.slice().reverse()]];
+        });
+        const chain=longestChain(oriented);
+        if(!chain.length) return [];
+        const line=runningLane(chain,'local',[]);
+        const signals=signalsAlong(line,layout);
+        if(!signals.some(stop=>stop.signal===signal)) return [];
+        return [{kind:'local',name,streetNames,direction,line,downtown:0,signals,stations:[],vehicles:[]}];
+      });
+    });
+  }
+
   function network(data,layout,market=false) {
     const routes=[],curbs=[];
     const detour=market && Boolean(data.rapidMarket?.length);
@@ -153,10 +176,10 @@
         const highway=runningLane(chain,kind,layout.stops);
         const guide=bus && (approaches || []).find(part=>part[0]===direction)?.[1];
         const {line,downtown}=extendBusLane(highway,guide,direction,detour);
-        const stations=bus?layout.stops.flatMap(([name,x,z,dx,dz])=>{
+        const stations=bus?layout.stops.flatMap(([name,x,z,dx,dz,info])=>{
           const stop=line.project(x,z);
           if(stop.distance>7 || stop.s<22 || stop.s>line.length-15) return [];
-          return [{id:name.toLowerCase(),name,x,z,dx,dz,s:stop.s+7.4}];
+          return [{id:name.toLowerCase(),name,x,z,dx,dz,signal:info?.signal,s:stop.s+7.4}];
         }):[];
         if(guide) for(const [id,name,side,location] of data.brtCurbStops || []) {
           if(side!==direction) continue;
@@ -182,6 +205,7 @@
       if(line.length<210) continue;
       routes.push({kind:'local',name,direction:1,line,downtown:0,signals:signalsAlong(line,layout),stations:[],vehicles:[]});
     }
+    routes.push(...crossStreetRoutes(data.roads,layout));
     return {routes,curbs};
   }
 
@@ -295,7 +319,7 @@
     const {box,cylinder,mergeLandmark}=geo;
     const coat=color=>new T.MeshLambertMaterial({color,side:T.DoubleSide});
     const tire=coat(0x242726),hub=coat(0xb7c2c2),dark=coat(0x25343a);
-    const glass=new T.MeshPhongMaterial({color:0x36556c,specular:0xa6bccb,shininess:64,side:T.DoubleSide});
+    const glass=new T.MeshStandardMaterial({color:0x4f6a78,metalness:.55,roughness:.14,side:T.DoubleSide});
     const busGlass=glass.clone();
     const clearGlass=new T.MeshPhongMaterial({color:0x82b4c9,transparent:true,opacity:.14,depthWrite:false,
       specular:0xc6dae2,shininess:74,side:T.DoubleSide});
@@ -320,7 +344,7 @@
     }
 
     const finishes=[0xa5493e,0xc8b6a1,0x5c7688,0xa9bdb8,0x373f4d,0xd2c5ac,0x6e846f,0xa77950]
-      .map(color=>new T.MeshPhongMaterial({color,specular:0x9ca4ac,shininess:34,side:T.DoubleSide}));
+      .map(color=>new T.MeshStandardMaterial({color,metalness:.31,roughness:.32,side:T.DoubleSide}));
     const sedans=finishes.map((finish,index)=>{
       const group=new T.Group(),utility=index%3===2;
       const length=utility?4.79:4.46,nose=length/2;

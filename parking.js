@@ -8,7 +8,13 @@
   function create(geo,layout,market,routes=[]) {
     const {data,streetCandidates,segmentDistance,ground,inBuilding,onWater,random}=geo;
     const rng=random(81396),slots=[],parked=[],spatial=new Map(),districts=new Map();
-    const lanes=new Map(routes.filter(route=>route.name).map(route=>[route.name,route.line]));
+    const lanes=new Map();
+    for(const route of routes) {
+      for(const name of route.streetNames || (route.name?[route.name]:[])) {
+        if(!lanes.has(name)) lanes.set(name,[]);
+        lanes.get(name).push(route.line);
+      }
+    }
     for(const [name,kind,width,bridge,line,rapid,driveway] of data.roads) {
       if(!name || kind>1 || width<7.1 || width>17.7 || bridge || rapid || driveway || blockedStreet.test(name)) continue;
       for(let i=1;i<line.length;i++) {
@@ -19,8 +25,7 @@
           const offset=(width*.5-1.13)*side;
           const x=ax+dx*along-dz*offset,z=az+dz*along+dx*offset;
           if(onWater(x,z) || inBuilding(x,z,1.28) || market?.drivingBlocked(x,z,2)) continue;
-          const lane=lanes.get(name);
-          if(lane && lane.project(x,z).distance<2.26) continue;
+          if(lanes.get(name)?.some(lane=>lane.project(x,z).distance<2.26)) continue;
           if(layout.signals.some(s=>Math.hypot(x-s.x,z-s.z)<20) ||
             layout.stops.some(([,a,b])=>Math.hypot(x-a,z-b)<16)) continue;
           if(streetCandidates(x,z).some(road=>{

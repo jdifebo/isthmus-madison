@@ -3,8 +3,6 @@
 
   const T=THREE;
   const leafCutoff=.36;
-  const crownTransition=[68,100];
-  const maxCrownScale=1.22;
   const profiles=[
     {height:18,radius:6.4,spread:1,shape:.42,leaf:0x789647},
     {height:17,radius:5.3,spread:.89,shape:.44,leaf:0x8caa55},
@@ -43,11 +41,11 @@
     return levels;
   }
 
-  function leafTexture(random) {
+  function drawnSpray(random,variant,needles) {
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=256;
     const ink=canvas.getContext('2d');
-    const rng=random(29235);
+    const rng=random(29235+variant*431);
     // Layers of leaves curl around several centers, with gaps between the sprays.
     const centers=[[.47,.50,.30],[.28,.43,.17],[.69,.44,.19],[.56,.71,.21],[.51,.24,.17],[.30,.63,.12]];
     for(let layer=0;layer<3;layer++) {
@@ -55,7 +53,7 @@
         for(let i=0;i<61;i++) {
           const a=rng()*Math.PI*2,r=Math.sqrt(rng())*spread;
           const x=(cx+Math.cos(a)*r)*256,y=(cy+Math.sin(a)*r*.83)*256;
-          const length=(8+rng()*12)*(1-layer*.13), width=length*(.26+rng()*.23);
+          const length=(8+rng()*12)*(1-layer*.13), width=length*(needles?.10:.26+rng()*.23);
           const brightness=Math.round(113+layer*35+rng()*46);
           ink.save();
           ink.translate(x,y);
@@ -77,6 +75,21 @@
           ink.restore();
         }
       }
+    }
+    return canvas;
+  }
+
+  function leafTexture(random,boughs,variant,needles) {
+    let canvas;
+    if(boughs && !needles) {
+      const image=boughs.image,half=image.width/2;
+      canvas=document.createElement('canvas');
+      canvas.width=canvas.height=512;
+      const ink=canvas.getContext('2d');
+      ink.imageSmoothingQuality='high';
+      ink.drawImage(image,variant*half,0,half,image.height,0,0,512,512);
+    } else {
+      canvas=drawnSpray(random,variant,needles);
     }
     const texture=new T.CanvasTexture(canvas);
     texture.mipmaps=leafMipmaps(canvas);
@@ -110,106 +123,108 @@
     return material;
   }
 
-  function treeTemplate(type,geo,materials) {
-    const {random,batch}=geo,profile=profiles[type],rng=random(3531+type*647);
-    const bark=batch(),croft=batch(),silhouettes=batch(),individual=batch(),normals=[];
-    const color=new T.Color(0xffffff);
-    function branch(a,b,lower,upper) {
-      const line=new T.Vector3().subVectors(b,a).normalize();
-      const perp=new T.Vector3(1,0,0).cross(line).normalize();
-      const up=new T.Vector3().crossVectors(line,perp).normalize();
-      const sides=8;
-      for(let side=0;side<sides;side++) {
-        const angle=side*Math.PI*2/sides,next=(side+1)*Math.PI*2/sides;
-        const offset=(origin,r,theta)=>origin.clone().addScaledVector(perp,Math.cos(theta)*r)
-          .addScaledVector(up,Math.sin(theta)*r).toArray();
-        const light=.84+Math.sin(angle+1.3)*.08;
-        color.setRGB(.67*light,.59*light,.49*light);
-        bark.quad(offset(a,lower,angle),offset(a,lower,next),offset(b,upper,next),offset(b,upper,angle),
-          color,1/sides,b.distanceTo(a),a.y,side/sides);
+  function treeTemplate(type,random) {
+    const profile=profiles[type],rng=random(3531+type*647),pine=type===3;
+    const aspect=profile.height/profile.radius;
+    const point=(x,y,z)=>new T.Vector3(x,y,z);
+    const buffers=()=>({position:[],normal:[],color:[],uv:[],index:[]});
+    const wood=buffers(),foliage=buffers();
+    function surface(data) {
+      const shape=new T.BufferGeometry();
+      for(const name of ['position','normal','color','uv']) {
+        shape.setAttribute(name,new T.Float32BufferAttribute(data[name],name==='uv'?2:3));
+      }
+      shape.setIndex(data.index);
+      return shape;
+    }
+    // Join tapered rings through each bend. Work in tree-radius units so tilted limbs stay round.
+    function limb(stations,radii,sides) {
+      const base=wood.position.length/3;
+      const axis=stations.at(-1).clone().sub(stations[0]);
+      axis.y*=aspect;
+      const across=axis.cross(point(0,0,1)).normalize();
+      for(let row=0;row<stations.length;row++) {
+        const at=stations[row],tangent=stations[Math.min(row+1,stations.length-1)].clone().sub(stations[Math.max(0,row-1)]);
+        tangent.y*=aspect;
+        tangent.normalize();
+        const around=tangent.clone().cross(across).normalize(),right=around.clone().cross(tangent);
+        for(let i=0;i<=sides;i++) {
+          const a=i*Math.PI*2/sides;
+          const n=right.clone().multiplyScalar(Math.cos(a)).addScaledVector(around,Math.sin(a));
+          const r=radii[row];
+          wood.position.push(at.x+n.x*r,at.y+n.y*r/aspect,at.z+n.z*r);
+          wood.normal.push(n.x,n.y*aspect,n.z);
+          const light=.83+.075*Math.sin(a+1.3);
+          wood.color.push(.69*light,.59*light,.50*light);
+          wood.uv.push(i/sides,at.y);
+          if(row && i<sides) {
+            const b=base+row*(sides+1)+i,p=b-sides-1;
+            wood.index.push(p,p+1,b+1,p,b+1,b);
+          }
+        }
       }
     }
-    const low=type===4?.25:type===1?.44:type===3?.19:.32;
-    const foot=new T.Vector3(0,-.012,0),fork=new T.Vector3(.028,low,-.03),peak=new T.Vector3(-.07,.81,.055);
-    branch(foot,fork,.071,.049);
-    branch(fork,peak,.049,.013);
-    const clusters=[
-      [0,.83,0,.52,profile.shape*.55],
-      [-.14,.71,.12,.47,profile.shape*.59]
-    ];
-    for(let c=0;c<(type===3?8:11);c++) {
-      const angle=c*2.4+rng()*.31,tier=c%3;
-      const spread=profile.spread*(type===3?.31+(2-tier)*.18:.42+.27*rng());
-      const shoulder=type===4?.47:type===1?.66:.54;
-      const x=Math.cos(angle)*spread,z=Math.sin(angle)*spread,y=shoulder+tier*.109+rng()*.065;
-      const start=new T.Vector3(.012,low+tier*.083,-.012);
-      const end=new T.Vector3(x*.89,y,z*.89);
-      branch(start,end,.030-tier*.005,.008);
-      const twig=new T.Vector3(x*.77-z*.25,y+.064,z*.78+x*.21);
-      branch(start.clone().lerp(end,.69),twig,.012,.0029);
-      const r=.31+rng()*.24+(type===2?.07:0);
-      clusters.push([x,y,z,r,profile.shape*(.38+rng()*.19)]);
-    }
-
-    if(type===3) {
-      for(let tier=0;tier<4;tier++) clusters.push([0,.46+tier*.157,0,.88-tier*.19,.129]);
-    }
-    const outline=new T.IcosahedronGeometry(1,0), vertices=outline.getAttribute('position');
-    function lobe(x,y,z,r,h,tint) {
-      function bulge(i) {
-        const vx=vertices.getX(i),vy=vertices.getY(i),vz=vertices.getZ(i);
-        const nx=vx/r,ny=vy/h,nz=vz/r,scale=1/Math.hypot(nx,ny,nz);
-        normals.push(nx*scale,ny*scale,nz*scale);
-        return [x+vx*r*.84,y+vy*h*.82,z+vz*r*.84];
+    // The bottom-center texel is the cut stem. Grow the entire spray out from its parent limb.
+    function spray(root,heading,width,rise,reach,roll,tone) {
+      const base=foliage.position.length/3;
+      const forward=point(Math.cos(heading),0,Math.sin(heading)),right=point(-forward.z,0,forward.x);
+      const shade=(y)=>.87+Math.min(.19,Math.max(0,y-.32)*.30);
+      for(const [u,v] of [[0,0],[1,0],[1,1],[0,1],[.5,.53]]) {
+        const side=u*2-1,arch=(1-side*side)*Math.sin(v*Math.PI);
+        const p=root.clone().addScaledVector(right,side*width)
+          .addScaledVector(forward,reach*(v+.13*arch));
+        p.y+=rise*(v+.15*arch-.10*Math.abs(side))+side*roll;
+        foliage.position.push(p.x,p.y,p.z);
+        const n=point(p.x*.71,(p.y-.52)*2.05+.90,p.z*.71).normalize();
+        foliage.normal.push(n.x,n.y*aspect,n.z);
+        const value=tone*shade(p.y);
+        foliage.color.push(value,value,value);
+        foliage.uv.push(u,v);
       }
-      for(let i=0;i<vertices.count;i+=3) silhouettes.triangle(bulge(i),bulge(i+1),bulge(i+2),tint);
+      for(let i=0;i<4;i++) foliage.index.push(base+i,base+(i+1)%4,base+4);
     }
-    function leaf(x,y,z) {
-      const angle=rng()*Math.PI*2,dx=Math.cos(angle),dz=Math.sin(angle);
-      const length=(type===3?.028:.023)+rng()*.024,width=length*(type===3?.27:.45+rng()*.25);
-      const tilt=(rng()-.47)*length*1.02;
-      const root=[x-dx*length*.5,y-tilt*.31,z-dz*length*.5];
-      const tip=[x+dx*length*.57,y+tilt*.68,z+dz*length*.57];
-      const left=[x+dz*width,y+.002,z-dx*width],right=[x-dz*width,y-.001,z+dx*width];
-      const rib=[x+dx*.001,y+length*.17,z+dz*.001];
-      const tone=.66+rng()*.43;
-      const leftTint=color.setRGB(tone*(.93+rng()*.19),tone,tone*.84);
-      individual.triangle(root,left,rib,leftTint);
-      individual.triangle(left,tip,rib,leftTint);
-      const rightTint=leftTint.multiplyScalar(.87+rng()*.14);
-      individual.triangle(root,rib,right,rightTint);
-      individual.triangle(right,rib,tip,rightTint);
-    }
-    for(const [index,[x,y,z,r,h]] of clusters.entries()) {
-      const leafColor=new T.Color().setScalar(.57+rng()*.22);
-      if(index<2 || index%2===0) lobe(x,y,z,r,h,leafColor);
-      for(let card=0;card<8;card++) {
-        const angle=card*2.399+rng()*.28,cs=Math.cos(angle),sn=Math.sin(angle);
-        const scale=r*(.60+rng()*.24),ex=cs*scale,ez=sn*scale;
-        const reach=card<2?0:r*(.13+rng()*.46),cx=x-sn*reach,cz=z+cs*reach;
-        const cy=y+(rng()-.47)*h*.69, rise=h*(.78+rng()*.26),tilt=(rng()-.52)*r*.91;
-        const tint=color.setScalar(.57+rng()*.50);
-        croft.quad([cx-ex+sn*tilt,cy-rise,cz-ez-cs*tilt],[cx+ex+sn*tilt,cy-rise,cz+ez-cs*tilt],
-          [cx+ex-sn*tilt,cy+rise,cz+ez+cs*tilt],[cx-ex-sn*tilt,cy+rise,cz-ez+cs*tilt],tint);
+    const foot=point(0,-.012,0),fork=point(.024,pine?.22:type===1?.38:.28,-.015);
+    const bend=point(-.059,.61,.063),peak=point(.047,pine?1.02:.91,-.027);
+    limb([foot,fork,bend,peak],[.071,.047,.030,.005],8);
+    if(pine) {
+      for(let tier=0;tier<5;tier++) {
+        const y=.34+tier*.147,reach=(.98-tier*.19)*profile.spread;
+        for(let i=0;i<5;i++) {
+          const a=i*2*Math.PI/5+tier*2.4+rng()*.28;
+          const tip=point(Math.cos(a)*reach,y-.032,Math.sin(a)*reach);
+          limb([point(0,y+.048,0),tip],[.022-tier*.003,.004],4);
+          spray(point(0,y+.045,0),a,reach*.77+.10,-.075-tier*.004,reach*1.38,
+            (rng()-.5)*.065,.76+tier*.052+rng()*.12);
+        }
       }
-      for(let i=0;i<142;i++) {
-        const a=rng()*6.283,vertical=rng()*2-1;
-        const scale=.30+.70*Math.cbrt(rng()), flat=Math.sqrt(1-vertical*vertical)*scale;
-        leaf(x+Math.cos(a)*r*flat,y+vertical*h*scale,z+Math.sin(a)*r*flat);
+    } else {
+      const count=type===4?8:11;
+      for(let i=0;i<count;i++) {
+        const t=i/(count-1),a=i*2.399+rng()*.60;
+        const reach=profile.spread*(.42+.28*Math.sin((t+.12)*Math.PI)+rng()*.16);
+        const y=(type===4?.42:type===1?.49:.45)+t*.28+(rng()-.5)*.075;
+        const end=point(Math.cos(a)*reach,y,Math.sin(a)*reach);
+        const split=fork.clone().lerp(bend,t*.87);
+        const elbow=point(end.x*.36,split.y+(y-split.y)*.61,end.z*.36);
+        elbow.x+=Math.sin(a)*.10;
+        limb([split,elbow,end],[.036-t*.014,.019-t*.006,.005],5);
+        const tip=point(end.x*.73-Math.sin(a)*.19,y+.039,end.z*.73+Math.cos(a)*.19);
+        limb([elbow,tip],[.015,.003],3);
+        const width=.32+rng()*.18,reachOut=.34+rng()*.19,h=profile.shape*(.34+rng()*.16);
+        spray(end,a-.32,width,h,reachOut,(rng()-.5)*.12,.94+rng()*.14);
+        spray(tip,a+1.05,width*1.06,h*1.15,reachOut*.91,(rng()-.5)*.14,.89+rng()*.15);
+        spray(elbow.clone().lerp(end,.78),a-1.13,width*.94,h*.53,reachOut*1.09,(rng()-.5)*.14,.92+rng()*.14);
+      }
+      for(let i=0;i<6;i++) {
+        const a=i*2.399;
+        const root=bend.clone().lerp(peak,.26+i*.104);
+        spray(root,a,.40+rng()*.13,profile.shape*(.38+rng()*.13),.43+rng()*.18,(rng()-.5)*.14,.94+rng()*.14);
       }
     }
-    outline.dispose();
-    const canopy=silhouettes.mesh(materials.distant).geometry;
-    canopy.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
-    return {
-      bark:bark.mesh(materials.bark).geometry,
-      leaves:croft.mesh(materials.leaves).geometry,
-      distant:canopy,
-      close:individual.mesh(materials.individual).geometry
-    };
+    return {bark:surface(wood),leaves:surface(foliage)};
   }
 
-  function treeGroves(scene,geo,clock) {
+  function treeGroves(scene,geo,clock,boughs,green) {
     const {data,ground,inBuilding,onWater,random,clamp}=geo;
     const [west,north,east,south]=data.bounds;
     const rng=random(819408),groves=new Map();
@@ -219,13 +234,24 @@
       const maturity=Math.pow(Math.max(2,diameter || 7+rng()*10)/36,.58);
       const height=clamp(profile.height*(.22+maturity*.77)*(.74+rng()*.56),2.65,profile.height*1.39);
       const radius=clamp(profile.radius*(.18+maturity*.75)*(.69+rng()*.66),.78,profile.radius*1.35);
-      const key=Math.floor(x/130)+','+Math.floor(z/130)+','+type;
+      const key=Math.floor(x/240)+','+Math.floor(z/240)+','+type;
       if(!groves.has(key)) groves.set(key,{type,entries:[]});
       groves.get(key).entries.push([x,ground(x,z),z,height,radius,jitter]);
     }
     for(const [x,z,diameter,type] of data.trees) plant(x,z,diameter,type ?? 0);
     for(const [x,z] of [[-78,30],[-79,-31],[-34,76],[39,72],[78,30],[72,-36],[35,-78],[-32,-76]]) {
       plant(x,z,27+Math.round(rng()*7),rng()<.44?2:0);
+    }
+    // The state grounds are outside the municipal street-tree inventory. Sample crowns in the survey.
+    const grounds=random(81378),centres=[];
+    for(let i=0;i<1300 && centres.length<84;i++) {
+      const x=grounds()*276-138,z=grounds()*276-138;
+      if(Math.abs(x+3.6)+Math.abs(z)>145 || Math.min(Math.abs(x+3.6),Math.abs(z))<14 || !green(x,z)) continue;
+      if(inBuilding(x,z,3) || centres.some(([a,b])=>(x-a)**2+(z-b)**2<106)) continue;
+      const path=geo.nearestRoad(x,z);
+      if(path && path.distance<path.width*.5+2.1) continue;
+      centres.push([x,z]);
+      plant(x,z,32+grounds()*22,grounds()<.52?2:0);
     }
     // Approximate crown centers from the aerial survey where the street inventory misses the park interior.
     const orton=data.parks.find(([name])=>name==='Orton Park');
@@ -255,107 +281,46 @@
           diffuseColor.rgb*=.87+.15*sin(grain*.53)*sin(barkUV.y*12.+grain)-fissure*.37;
         `);
     };
-    const distant=new T.MeshLambertMaterial({vertexColors:true,color:0xffffff});
-    distant.onBeforeCompile=shader=>{
-      // Keep the inexpensive shape in the shadow pass. Nearby camera views get the porous canopy.
-      const varying='\nvarying float crownCoverage;';
-      shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>'+varying)
-        .replace('#include <begin_vertex>',`
-          #include <begin_vertex>
-          vec3 crown=instanceMatrix[3].xyz;
-          crown.y+=length(instanceMatrix[1].xyz)*.70;
-          float size=clamp(sqrt(length(instanceMatrix[0].xyz)/4.6),.60,${maxCrownScale});
-          crownCoverage=smoothstep(${crownTransition[0]}.0,${crownTransition[1]}.0,length(cameraPosition-crown)/size);
-        `);
-      shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>'+varying)
-        .replace('#include <alphatest_fragment>',`
-          if(crownCoverage<.003) discard;
-          if(crownCoverage<.997) {
-            float dither=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
-            if(dither>crownCoverage) discard;
-          }
-          #include <alphatest_fragment>
-        `);
-    };
-    const leaves=windMaterial({vertexColors:true,map:leafTexture(random),alphaTest:leafCutoff,side:T.DoubleSide},clock,.068);
-    const individual=windMaterial({vertexColors:true,side:T.DoubleSide},clock,.068,.0051);
-    const materials={bark,distant,leaves,individual};
-    const templates=profiles.map((_,type)=>treeTemplate(type,geo,materials));
-    const clusters=[];
-    const transform=new T.Object3D(), tint=new T.Color();
-    const leafMeshes=templates.map(template=>{
-      const mesh=new T.InstancedMesh(template.close,individual,6);
-      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
-      mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(18),3).setUsage(T.DynamicDrawUsage);
-      mesh.count=0;
-      mesh.frustumCulled=false;
-      scene.add(mesh);
-      return mesh;
-    });
-    function placeTree([x,y,z,height,r,seed],type) {
-      transform.position.set(x,y,z);
-      transform.scale.set(r,height,r*(.77+seed*.48));
-      transform.rotation.y=seed*Math.PI*2;
-      transform.updateMatrix();
-      tint.set(profiles[type].leaf).offsetHSL((seed-.5)*.062,.045-seed*.083,(seed-.5)*.18);
+    function canopyMaterial(variant,needles=false) {
+      const material=windMaterial({
+        vertexColors:true,map:leafTexture(random,boughs,variant,needles),
+        alphaTest:leafCutoff,side:T.DoubleSide
+      },clock,.035);
+      const wind=material.onBeforeCompile;
+      material.onBeforeCompile=shader=>{
+        wind(shader);
+        shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
+          '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
+      };
+      material.customProgramCacheKey=()=> 'tree foliage';
+      return material;
     }
+    const broad=canopyMaterial(0),open=canopyMaterial(1),pine=canopyMaterial(0,true);
+    const canopies=[broad,open,broad,pine,open];
+    const templates=profiles.map((_,type)=>treeTemplate(type,random));
+    const transform=new T.Object3D(),tint=new T.Color(),white=new T.Color(0xffffff);
     for(const {type,entries} of groves.values()) {
       const template=templates[type];
-      const near=new T.InstancedMesh(template.leaves,leaves,entries.length);
       const branches=new T.InstancedMesh(template.bark,bark,entries.length);
-      const crowns=new T.InstancedMesh(template.distant,distant,entries.length);
-      crowns.castShadow=true;
-      for(let index=0;index<entries.length;index++) {
-        placeTree(entries[index],type);
-        for(const mesh of [near,branches,crowns]) mesh.setMatrixAt(index,transform.matrix);
-        near.setColorAt(index,tint);
-        crowns.setColorAt(index,tint.clone().multiplyScalar(.91));
+      const crown=new T.InstancedMesh(template.leaves,canopies[type],entries.length);
+      for(const [i,[x,y,z,h,r,seed]] of entries.entries()) {
+        transform.position.set(x,y,z);
+        transform.scale.set(r,h,r*(.77+seed*.48));
+        transform.rotation.y=seed*Math.PI*2;
+        transform.updateMatrix();
+        branches.setMatrixAt(i,transform.matrix);
+        crown.setMatrixAt(i,transform.matrix);
+        tint.set(profiles[type].leaf).offsetHSL((seed-.5)*.038,.018-seed*.048,(seed-.5)*.10);
+        crown.setColorAt(i,tint.lerp(white,boughs && type!==3?.64:.14));
       }
-      crowns.computeBoundingSphere();
-      crowns.userData.range=1520;
-      near.visible=branches.visible=false;
-      const {center,radius}=crowns.boundingSphere;
-      clusters.push({near,branches,center,radius,type,entries});
-      scene.add(crowns,branches,near);
+      for(const mesh of [branches,crown]) {
+        mesh.castShadow=true;
+        mesh.receiveShadow=true;
+        mesh.userData.range=1520;
+        mesh.computeBoundingSphere();
+        scene.add(mesh);
+      }
     }
-    let lastX=Infinity,lastZ=Infinity,lastHeight=Infinity,lastQuality;
-    return (position,height,reduced)=>{
-      const {x,z}=position;
-      const range=reduced?crownTransition[1]*maxCrownScale+8:198;
-      const detailRange=reduced?20:32;
-      const refresh=Math.hypot(x-lastX,z-lastZ)>4 || Math.abs(height-lastHeight)>5 || lastQuality!==reduced;
-      const candidates=[];
-      for(const {near,branches,center,radius,type,entries} of clusters) {
-        const delta=(x-center.x)**2+(z-center.z)**2;
-        near.visible=position.distanceToSquared(center)<(range+radius)**2;
-        branches.visible=height<100 && delta<(range+radius+40)**2;
-        if(!refresh || height>42 || delta>(detailRange+radius)**2) continue;
-        for(const entry of entries) {
-          const [px,,pz,h,r]=entry;
-          const distance=Math.hypot(px-x,pz-z,Math.max(0,Math.abs(height-h*.68)-6)*.55)-r*.34;
-          if(distance<detailRange) candidates.push({type,distance,entry});
-        }
-      }
-      if(!refresh) return;
-      lastX=x; lastZ=z; lastHeight=height; lastQuality=reduced;
-      candidates.sort((a,b)=>a.distance-b.distance);
-      for(const mesh of leafMeshes) mesh.count=0;
-      let remaining=reduced?5:14;
-      for(const {type,entry} of candidates) {
-        const mesh=leafMeshes[type];
-        if(mesh.count>=mesh.instanceMatrix.count) continue;
-        placeTree(entry,type);
-        const index=mesh.count++;
-        mesh.setMatrixAt(index,transform.matrix);
-        mesh.setColorAt(index,tint.multiplyScalar(1.05));
-        if(--remaining===0) break;
-      }
-      for(const mesh of leafMeshes) {
-        if(!mesh.count) continue;
-        mesh.instanceMatrix.needsUpdate=true;
-        mesh.instanceColor.needsUpdate=true;
-      }
-    };
   }
 
   function canopyColor(photos,bounds) {
@@ -384,9 +349,8 @@
     };
   }
 
-  function grass(scene,geo,photos,clock,paved) {
+  function grass(scene,geo,green,clock,paved) {
     const {data,nearestRoad,inBuilding,onWater,random,ground,batch,bounds,indexGrid,inPolygon}=geo;
-    const green=canopyColor(photos,data.bounds);
     const parks=indexGrid(52);
     for(const [name,outline] of data.parks) {
       if(!/Orton Park|James Madison Park|Brittingham Park|Olin Park|Law Park|Tenney Park|Reynolds Park/i.test(name)) continue;
@@ -420,6 +384,8 @@
     const tint=new T.Color();
     function grows(x,z) {
       const capitol=Math.abs(x)<99 && Math.abs(z)<92 && Math.abs(x+4)>15 && Math.abs(z)>15;
+      const ax=Math.abs(x+3.56),az=Math.abs(z);
+      if(ax+az<162 && Math.min(ax,az)<10.5) return false;
       if(!capitol && !green(x,z) && !parks.at(x,z).some(poly=>inPolygon(x,z,poly) && !onWater(x,z))) return false;
       if(paved(x,z) || inBuilding(x,z,.28)) return false;
       const road=nearestRoad(x,z);
@@ -632,14 +598,14 @@
   }
 
   function create(scene,geo,photos,clock,homes) {
-    const updateTrees=treeGroves(scene,geo,clock);
-    const updateGrass=grass(scene,geo,photos,clock,homes.paved);
+    const green=canopyColor(photos,geo.data.bounds);
+    treeGroves(scene,geo,clock,photos.trees,green);
+    const updateGrass=grass(scene,geo,green,clock,homes.paved);
     frontGardens(scene,geo,homes.plantings,clock);
     gardenBeds(scene,geo);
     return (player,camera,reduced,cameraCut)=>{
       const [x,z,altitude]=player || [camera.position.x,camera.position.z,camera.position.y];
       const height=altitude?altitude-geo.ground(x,z):0;
-      updateTrees(camera.position,height,reduced);
       updateGrass(x,z,height,reduced,cameraCut);
     };
   }

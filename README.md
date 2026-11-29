@@ -50,7 +50,9 @@ Press **L** for City Watch and its activity feed. Turn on **Sound** there to hea
 
 The playable map covers about 4.1 by 2.6 km, from the downtown edge of the UW campus to the near east side. Take flight over Lake Monona or jump to a landmark from the field map. Flight keeps the camera clear of terrain and rooftops. Switching to a ground mode over open water returns you to your last ground position.
 
-Public aerial photos cover the terrain and surrounding landscape. Procedural clouds, water, façade materials and swaying tree crowns respond to daylight, golden hour, and blue hour. Most building heights are estimated, and the Capitol and Monona Terrace have custom exteriors. The procedural atmosphere takes inspiration from [Abyssal Garden](https://github.com/Noniv/abyssal-garden).
+Public aerial photos cover the terrain and surrounding landscape. Four photographs of the Capitol’s actual pediment sculptures are fitted to their respective wings. On State Street, brickwork, blinds and shop displays fill the mapped façades. The University Book Store and Fromagination have illustrated interiors with depth as you walk past their windows. A summer cloud panorama colors the lakes, windows and car paint as you switch between daylight, golden hour and blue hour. At dusk the Capitol dome and the lamps along its walks light up.
+
+The street materials take inspiration from [Paris Atlas](https://developers.openai.com/showcase/paris-atlas), and the original procedural atmosphere from [Abyssal Garden](https://github.com/Noniv/abyssal-garden). Most building heights are estimated. Shop interiors and foliage are artistic interpretations. [Photography credits and texture prompts](assets/ARTWORK.md)
 
 Street trees vary in height and canopy shape using the City Forestry inventory. From ground level you can see layered leaves, grass, flowerbeds around Capitol Square, and textured pavement. Pedestrians stroll along State Street in both directions and wait for signals at its modeled crossings.
 

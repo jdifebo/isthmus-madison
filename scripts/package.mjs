@@ -5,10 +5,9 @@ const read = path => readFile(new URL(path,root),'utf8');
 let html = await read('index.html');
 const css = await read('style.css');
 html = html.replace(/<link rel="stylesheet" href="style\.css(?:\?[^"]*)?">/,()=>'<style>\n'+css+'\n</style>');
-for(const name of ['madison-aerial','madison-region']) {
-  const path='assets/'+name+'.jpg';
+for(const [,path,ext] of Array.from(html.matchAll(/<meta name="madison-[\w-]+" content="(assets\/[\w-]+\.(jpg|webp))">/g))) {
   const photo=await readFile(new URL(path,root));
-  html=html.replace('content="'+path+'"',()=> 'content="data:image/jpeg;base64,'+photo.toString('base64')+'"');
+  html=html.replace('content="'+path+'"',()=> 'content="data:image/'+(ext==='jpg'?'jpeg':ext)+';base64,'+photo.toString('base64')+'"');
 }
 for(const [tag,src] of Array.from(html.matchAll(/<script src="([^"]+)"><\/script>/g))) {
   const path=src.split('?')[0];

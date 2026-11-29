@@ -575,8 +575,8 @@
     else if(parkedCar) placeOwnCar(parkedCar.x,parkedCar.z,parkedCar.yaw);
     if(state==='intro') {
       const drift=Math.sin(seconds*.13);
-      camera.position.set(480+drift*19,157+Math.sin(seconds*.08)*6,695-drift*17);
-      camera.lookAt(-342,37,14);
+      camera.position.set(160+drift*8,111+Math.sin(seconds*.08)*2.4,208-drift*6);
+      camera.lookAt(-89,55,14);
       return;
     }
     if(state==='ride' && rideView) {

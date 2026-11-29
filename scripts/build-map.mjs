@@ -118,13 +118,19 @@ for (const {tags = {}, geometry} of osm?.elements ?? []) {
     const lanes = Number(tags.lanes) || 0;
     const driveway = type==='service' && tags.service==='driveway';
     const dividedEastWash = name === 'East Washington Avenue' && tags.oneway === 'yes';
+    const trafficStreet = name==='East Washington Avenue' ||
+      /^(?:(East|West) (Johnson|Gorham)|(North|South) (Blair|Paterson|Baldwin)) Street$/.test(name);
+    const oneWay = trafficStreet && (tags.oneway==='yes' || tags.oneway==='-1');
+    if(oneWay && tags.oneway==='-1') line.reverse();
     const width = driveway ? 2.9 : dividedEastWash ? (lanes || 3)*3.31+1.0 :
       Math.max(roadWidth[type], lanes > 2 ? lanes*3.05+1.2 : 0);
     const isPath = ['footway','cycleway','path','steps','track'].includes(type);
     const kind = type === 'pedestrian' || name === 'State Street' ? 2 : isPath ? 3 : type === 'service' ? 4 : width >= 10 ? 0 : 1;
     if (isPath && tags.footway === 'sidewalk') continue;
     const rapidLane = dividedEastWash && lanes !== 2 && geometry.some(point => point.lon > -89.3787);
-    roads.push([name,kind,width,tags.bridge && tags.bridge !== 'no' ? 1 : 0,line,rapidLane ? 1 : 0,driveway ? 1 : 0]);
+    const road=[name,kind,width,tags.bridge && tags.bridge !== 'no' ? 1 : 0,line,rapidLane ? 1 : 0,driveway ? 1 : 0];
+    if(oneWay) road.push(1);
+    roads.push(road);
     if (name) namedRoads.add(name.toLowerCase());
   }
 }
@@ -189,10 +195,16 @@ const trees = (inventory.length ? inventory : await features('trees')).flatMap((
   return [[...project(geometry.coordinates),Math.round(diameter),treeGroup(species)]];
 });
 const stationFeatures=await features('brt-stations');
+// Centers of the built, shared platforms from OSM ways 1318953475, 1272839733 and 1311308303.
+// The MPO planning points locate the junctions used for the pedestrian signals.
+const medianPlatforms=new Map([
+  ['Blair',[-89.37905845,43.07829625]],
+  ['Paterson',[-89.37365225,43.08211130]],
+  ['Baldwin',[-89.36648695,43.08715430]]
+]);
 const brtStations=stationFeatures
-  .filter(f=>f.geometry?.type==='Point' && f.properties.Type==='center' &&
-    ['Blair','Paterson','Baldwin'].includes(f.properties.NAME))
-  .map(f=>[f.properties.NAME,...project(f.geometry.coordinates)])
+  .filter(f=>f.geometry?.type==='Point' && f.properties.Type==='center' && medianPlatforms.has(f.properties.NAME))
+  .map(f=>[f.properties.NAME,...project(medianPlatforms.get(f.properties.NAME)),project(f.geometry.coordinates)])
   .sort((a,b)=>a[1]-b[1]);
 const brtFeatures=await features('brt-routes');
 const brtCenterlines=brtFeatures
