@@ -65,7 +65,10 @@
       }
       return nearest;
     }
-    return {sample,project,length,points};
+    function remaining(s) {
+      return [sample(s).slice(0,2),...segments.filter(part=>part.start+part.span>s+.05).map(part=>part.b)];
+    }
+    return {sample,project,length,points,remaining};
   }
 
   function runningLane(chain,kind,stops) {
@@ -164,6 +167,41 @@
     });
   }
 
+  function pilotTrips(routes,layout) {
+    const sites=[
+      {name:'Blair',direction:1,street:'South Blair Street',destination:'South Blair near East Wilson',end:145},
+      {name:'Paterson',direction:-1,street:'North Paterson Street',destination:'Breese Stevens Field block',end:57}
+    ];
+    return sites.flatMap(site=>{
+      const {name,direction,street,destination,end}=site;
+      const signal=layout.stops.find(stop=>stop[0]===name)?.[5]?.signal;
+      const approach=routes.find(route=>route.kind==='outer' && route.direction===direction);
+      const exit=routes.find(route=>route.name===name+' Street' && route.direction===direction);
+      const stop=approach?.signals.find(light=>light.signal===signal);
+      if(!stop || !exit) return [];
+      const inbound=approach.line,outbound=exit.line;
+      const crossing=inbound.project(signal.x,signal.z).s;
+      const turnFrom=Math.max(crossing-16,stop.s+1.6);
+      const turnTo=outbound.project(signal.x,signal.z).s+22;
+      const first=Math.max(10,turnFrom-220),last=Math.min(outbound.length-12,turnTo+end);
+      const [ax,az,adx,adz]=inbound.sample(turnFrom),[bx,bz,bdx,bdz]=outbound.sample(turnTo);
+      if(last<=turnTo || adx*bdz-adz*bdx<.5) return [];
+      const reach=Math.hypot(bx-ax,bz-az)*.48;
+      const curve=new T.CubicBezierCurve(
+        new T.Vector2(ax,az),new T.Vector2(ax+adx*reach,az+adz*reach),
+        new T.Vector2(bx-bdx*reach,bz-bdz*reach),new T.Vector2(bx,bz)
+      ).getPoints(16).map(point=>[point.x,point.y]);
+      const section=(line,from,to)=>Array.from({length:Math.ceil((to-from)/4)+1},(_,i)=>
+        line.sample(Math.min(to,from+i*4)).slice(0,2));
+      const line=path([...section(inbound,first,turnFrom),...curve,...section(outbound,turnTo,last)]);
+      const turn={...stop,s:line.project(...inbound.sample(stop.s).slice(0,2)).s};
+      const signals=signalsAlong(line,layout).filter(light=>light.signal!==signal).concat(turn).sort((a,b)=>a.s-b.s);
+      const trip={id:name.toLowerCase(),name:name+' car',destination,street,approach,exit,
+        turn:line.project(bx,bz).s,start:Math.max(8,turn.s-45)};
+      return [{kind:'trip',direction,line,downtown:0,stations:[],vehicles:[],signals,trip}];
+    });
+  }
+
   function network(data,layout,market=false) {
     const routes=[],curbs=[];
     const detour=market && Boolean(data.rapidMarket?.length);
@@ -206,6 +244,7 @@
       routes.push({kind:'local',name,direction:1,line,downtown:0,signals:signalsAlong(line,layout),stations:[],vehicles:[]});
     }
     routes.push(...crossStreetRoutes(data.roads,layout));
+    routes.push(...pilotTrips(routes,layout));
     return {routes,curbs};
   }
 
@@ -222,7 +261,7 @@
   }
 
   function updateRoute(route,dt,time,obstacles,city) {
-    const {vehicles,line,stations,signals}=route;
+    const {vehicles,line,stations,signals,trip}=route;
     vehicles.sort((a,b)=>b.s-a.s);
     for(let index=0;index<vehicles.length;index++) {
       const car=vehicles[index],leader=vehicles[index-1];
@@ -233,6 +272,14 @@
         continue;
       }
       if(car.s>=line.length-.01) {
+        if(trip) {
+          car.departAt ??= time+12;
+          if(time<car.departAt || obstacles.some(item=>item.distance<2 && item.s<car.length+12)) continue;
+          car.departAt=null;
+          car.s=car.length;
+          car.speed=0;
+          continue;
+        }
         const queue=vehicles.at(-1);
         if(queue!==car && queue.s<car.length+16) continue;
         car.s=car.length;
@@ -242,19 +289,27 @@
         continue;
       }
       const station=stations[car.stop];
-      let barrier=station?.s ?? Infinity;
+      let barrier=trip?line.length:station?.s ?? Infinity;
+      let reason='Approaching destination';
       const upcoming=signals.find(light=>light.s>=car.s-.04);
       if(upcoming) {
         const phase=signalPhase(upcoming.signal,upcoming.axis,time);
         const gap=upcoming.s-car.s;
-        if(phase>=yellow || phase>=green && gap>=car.speed*car.speed/8.4) barrier=Math.min(barrier,upcoming.s);
+        if((phase>=yellow || phase>=green && gap>=car.speed*car.speed/8.4) && upcoming.s<barrier) {
+          barrier=upcoming.s;
+          reason=upcoming.signal.cityHold?'Waiting for a walk signal':'Waiting at the light';
+        }
       }
       if(leader) barrier=Math.min(barrier,leader.s-leader.length-2.4);
       for(const obstacle of obstacles) {
-        if(obstacle.distance<1.95 && obstacle.s>car.s && obstacle.s-car.s<84) barrier=Math.min(barrier,obstacle.s-3.7);
+        if(obstacle.distance<1.95 && obstacle.s>car.s && obstacle.s-car.s<84 && obstacle.s-3.7<barrier) {
+          barrier=obstacle.s-3.7;
+          reason='Yielding to traffic';
+        }
       }
       const space=Math.max(0,barrier-car.s);
       let limit=car.cruise;
+      if(trip && Math.abs(car.s-trip.turn+9)<24) limit=Math.min(limit,5);
       if(route.downtown && (route.direction>0?car.s<route.downtown+10:car.s>line.length-route.downtown-27)) {
         const [,,dx,dz]=line.sample(car.s-8),[,,ex,ez]=line.sample(car.s+15);
         limit=Math.min(8.8,4.25+5.1*Math.max(0,dx*ex+dz*ez));
@@ -267,6 +322,7 @@
       car.s=Math.min(line.length,car.s+Math.min(advance,space));
       if(advance>=space) car.speed=0;
       car.braking=car.speed<previous-.015 || car.speed<.22 && space<1.2;
+      if(trip) car.status=car.speed<.75 || car.braking && space<18?reason:'Driving';
       if(station && station.s-car.s<.12 && station.s<=barrier+.01) {
         car.s=station.s;
         car.speed=0;
@@ -596,7 +652,8 @@
       const paterson=route.stations.find(stop=>stop.name==='Paterson');
       const stateStreet=route.stations.find(stop=>stop.name==='State Street');
       const locals=Math.max(2,Math.min(10,Math.floor(route.line.length/135)));
-      const offsets=route.kind==='local'?Array.from({length:locals},(_,i)=>(i+.25+rng()*.44)/locals):
+      const offsets=route.trip?[route.trip.start/route.line.length]:
+        route.kind==='local'?Array.from({length:locals},(_,i)=>(i+.25+rng()*.44)/locals):
         bus?(route.direction>0?[.08,.28,.46,.70,.86,.94]:[.08,.24,.37,.57,.77,.91]):
         route.kind==='outer'?[.07,.20,.31,.43,.55,.65,.77,.87,.94]:[.11,.262,.38,.49,.58,.73,.80,.96];
       for(let slot=0;slot<offsets.length;slot++) {
@@ -630,6 +687,11 @@
     shadows.count=0;
     scene.add(shadows);
     const shadow=new T.Object3D(),blockers=[],buses=[];
+    const trips=routes.filter(route=>route.trip);
+    const marker=new T.Mesh(new T.SphereGeometry(.23,10,6),new T.MeshBasicMaterial({color:0xd8bdff}));
+    marker.visible=false;
+    scene.add(marker);
+    let trackedTrip=null;
 
     function pose(line,s) {
       const [x,z,dx,dz]=line.sample(s);
@@ -663,6 +725,13 @@
         const obstacles=[];
         if(player && !(onPlatform && route.kind==='bus')) obstacles.push(line.project(player[0],player[1]));
         if(parked) obstacles.push(line.project(parked.x,parked.z));
+        const neighbors=route.trip?[route.trip.approach,route.trip.exit]:
+          trips.filter(pilot=>pilot.trip.approach===route || pilot.trip.exit===route);
+        for(const neighbor of neighbors) for(const actor of neighbor.vehicles) {
+          if(actor.departAt) continue;
+          const [x,z]=neighbor.line.sample(actor.s-actor.length/2);
+          obstacles.push(line.project(x,z));
+        }
         for(let step=0;step<steps;step++) updateRoute(route,elapsed/steps,time-elapsed*(1-(step+1)/steps),obstacles,city);
         if(route.kind!=='bus') continue;
         for(const actor of vehicles) {
@@ -678,11 +747,12 @@
 
     function render(camera) {
       blockers.length=0;
+      marker.visible=false;
       let shadowCount=0;
-      for(const {line,vehicles,stations,kind} of routes) {
+      for(const {line,vehicles,stations,kind,trip} of routes) {
         for(const actor of vehicles) {
           const [x,z]=line.sample(actor.s-(actor.bus?8:0));
-          const within=Math.hypot(x-camera.position.x,z-camera.position.z)<(actor.bus?680:kind==='local'?295:490);
+          const within=!actor.departAt && Math.hypot(x-camera.position.x,z-camera.position.z)<(actor.bus?680:kind==='local'?295:490);
           actor.body.visible=within;
           if(actor.bus) actor.trailer.visible=actor.bellows.visible=within;
           if(!within) continue;
@@ -700,11 +770,29 @@
             }
           } else {
             place(actor.body,line,actor.s-actor.length*.5,1.88,actor.length,shadowCount++);
+            if(trip?.id===trackedTrip) {
+              marker.position.copy(actor.body.position);
+              marker.position.y+=2.25;
+              marker.visible=true;
+            }
           }
         }
       }
       shadows.count=shadowCount;
       shadows.instanceMatrix.needsUpdate=true;
+    }
+
+    function tripSnapshots(id) {
+      return trips.map(({line,trip,vehicles:[car]})=>{
+        const arrived=car.s>=line.length-.01;
+        const [x,z,dx,dz]=line.sample(arrived?line.length:car.s-car.length/2);
+        const [gx,gz]=line.sample(line.length);
+        const position=car.s<trip.turn?avenue:trip.street;
+        return {id:trip.id,name:trip.name,destination:trip.destination,street:position,
+          status:arrived?'Arrived':car.status || 'Driving',arrived,x,z,yaw:Math.atan2(dx,-dz),
+          next:!arrived && car.s<trip.turn?'Right onto '+trip.street:null,
+          goal:{x:gx,z:gz},route:trip.id===id && !arrived?line.remaining(car.s-car.length/2):null};
+      });
     }
 
     function blocked(x,z,radius) {
@@ -892,6 +980,7 @@
         }));
       }
       for(const {route,at,radius} of crossLanes.get(a)) for(const actor of route.vehicles) {
+        if(actor.departAt) continue;
         const front=actor.s+(actor.bus?0:actor.length*.5),back=front-actor.length;
         if(back>at+radius || front<at-radius) continue;
         const probes=actor.bus?8:3;
@@ -903,7 +992,7 @@
       return true;
     }
 
-    return {advance,render,blocked,buses,crossingClear,transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
+    return {advance,render,blocked,buses,crossingClear,tripSnapshots,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
       services,summon,destinations,express}};
   }
 

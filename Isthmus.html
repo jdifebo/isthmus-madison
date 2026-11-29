@@ -193,6 +193,15 @@ h1, h2, p { margin: 0; }
 .city-watch li { padding: 8px 0; border-top: 1px solid var(--line); }
 .city-watch li p { font-size: 13px; line-height: 1.38; }
 .city-topic { display: block; margin-bottom: 2px; color: #a6e3c3; font-size: 11px; font-weight: 700; }
+#city-traffic { margin: 0 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+#city-traffic summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+#city-traffic-list button[aria-pressed="true"] { border-color: #d8bdff; background: #443a54; }
+.traffic-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.traffic-nearby {
+  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 2;
+  max-width: calc(100% - 36px); color: #e9d8ff; border-color: #a587c8;
+}
+#map-traffic .eyebrow { color: #d8bdff; }
 .map-activity { display: grid; gap: 5px; margin-top: 8px; }
 .map-activity button { display: grid; gap: 2px; text-align: left; border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
 .map-activity button:hover, .map-activity button[aria-current="true"] { background: #40544b; }
@@ -324,6 +333,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   .control-bar { bottom: 22px; gap: 5px; }
   .speedometer { bottom: 123px; }
   .riding .transit-panel { bottom: 117px; }
+  .traffic-nearby { bottom: 224px; }
   .help { bottom: 122px; }
   .credits { bottom: 9px; }
   .map-card.expanded .map-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(185px,57%) 1fr; }
@@ -433,6 +443,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
       <div class="reticle" aria-hidden="true"></div>
       <div id="speedometer" class="speedometer glass" hidden><strong id="speed">0</strong><span>MPH</span></div>
       <div id="altimeter" class="speedometer glass" aria-label="Height above the surface" hidden><strong id="altitude">0</strong><span>M ABOVE<br>GROUND</span></div>
+      <button id="traffic-nearby" class="traffic-nearby glass small" type="button" hidden></button>
       <section id="transit-panel" class="transit-panel glass" aria-label="Metro Rapid boarding" hidden>
         <div><p id="transit-route" class="eyebrow">Route A</p><p id="transit-status" aria-live="polite"></p></div>
         <button id="transit-action" type="button" class="glass" hidden><span id="transit-action-label"></span><kbd>E</kbd></button>
@@ -486,6 +497,10 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
           <section class="map-route" aria-labelledby="map-destination"><p class="eyebrow">Navigation</p><h3 id="map-destination">No destination</h3><p id="map-directions">Choose a place or objective.</p>
             <div class="map-actions"><button id="map-find-car" class="glass small" type="button" hidden>Find my car</button><button id="map-clear" class="glass small" type="button" hidden>Clear waypoint</button></div>
           </section>
+          <section id="map-traffic" hidden>
+            <p class="eyebrow">Tracked car</p><h3 id="map-traffic-destination"></h3><p id="map-traffic-status"></p>
+            <div class="map-actions"><button id="map-traffic-clear" class="glass small" type="button">Stop tracking</button></div>
+          </section>
           <section id="map-objectives" hidden><h3>Objectives</h3><div id="map-objective-list" class="map-locations"></div></section>
           <details id="map-city"><summary>City activity</summary><div id="map-city-list" class="map-activity"></div></details>
           <section><h3>Places</h3><div id="landmarks" class="map-locations"></div></section>
@@ -499,6 +514,14 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
       <header><div><h2 id="city-title">City Watch</h2><p id="city-counts"></p></div>
         <button id="city-sound" class="glass small" type="button" aria-pressed="false">Sound off</button>
         <button id="city-close" class="glass small" type="button" aria-label="Close City Watch">×</button></header>
+      <details id="city-traffic">
+        <summary>Traffic</summary>
+        <div id="city-traffic-list" class="map-activity"></div>
+        <div class="traffic-actions" id="city-traffic-actions" hidden>
+          <button id="city-traffic-map" class="glass small" type="button">Open route map</button>
+          <button id="city-traffic-clear" class="glass small" type="button">Stop tracking</button>
+        </div>
+      </details>
       <ol id="city-feed"></ol>
     </aside>
     <section id="help" class="glass help" aria-label="All controls" hidden>
@@ -2479,7 +2502,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       }
       return nearest;
     }
-    return {sample,project,length,points};
+    function remaining(s) {
+      return [sample(s).slice(0,2),...segments.filter(part=>part.start+part.span>s+.05).map(part=>part.b)];
+    }
+    return {sample,project,length,points,remaining};
   }
 
   function runningLane(chain,kind,stops) {
@@ -2578,6 +2604,41 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     });
   }
 
+  function pilotTrips(routes,layout) {
+    const sites=[
+      {name:'Blair',direction:1,street:'South Blair Street',destination:'South Blair near East Wilson',end:145},
+      {name:'Paterson',direction:-1,street:'North Paterson Street',destination:'Breese Stevens Field block',end:57}
+    ];
+    return sites.flatMap(site=>{
+      const {name,direction,street,destination,end}=site;
+      const signal=layout.stops.find(stop=>stop[0]===name)?.[5]?.signal;
+      const approach=routes.find(route=>route.kind==='outer' && route.direction===direction);
+      const exit=routes.find(route=>route.name===name+' Street' && route.direction===direction);
+      const stop=approach?.signals.find(light=>light.signal===signal);
+      if(!stop || !exit) return [];
+      const inbound=approach.line,outbound=exit.line;
+      const crossing=inbound.project(signal.x,signal.z).s;
+      const turnFrom=Math.max(crossing-16,stop.s+1.6);
+      const turnTo=outbound.project(signal.x,signal.z).s+22;
+      const first=Math.max(10,turnFrom-220),last=Math.min(outbound.length-12,turnTo+end);
+      const [ax,az,adx,adz]=inbound.sample(turnFrom),[bx,bz,bdx,bdz]=outbound.sample(turnTo);
+      if(last<=turnTo || adx*bdz-adz*bdx<.5) return [];
+      const reach=Math.hypot(bx-ax,bz-az)*.48;
+      const curve=new T.CubicBezierCurve(
+        new T.Vector2(ax,az),new T.Vector2(ax+adx*reach,az+adz*reach),
+        new T.Vector2(bx-bdx*reach,bz-bdz*reach),new T.Vector2(bx,bz)
+      ).getPoints(16).map(point=>[point.x,point.y]);
+      const section=(line,from,to)=>Array.from({length:Math.ceil((to-from)/4)+1},(_,i)=>
+        line.sample(Math.min(to,from+i*4)).slice(0,2));
+      const line=path([...section(inbound,first,turnFrom),...curve,...section(outbound,turnTo,last)]);
+      const turn={...stop,s:line.project(...inbound.sample(stop.s).slice(0,2)).s};
+      const signals=signalsAlong(line,layout).filter(light=>light.signal!==signal).concat(turn).sort((a,b)=>a.s-b.s);
+      const trip={id:name.toLowerCase(),name:name+' car',destination,street,approach,exit,
+        turn:line.project(bx,bz).s,start:Math.max(8,turn.s-45)};
+      return [{kind:'trip',direction,line,downtown:0,stations:[],vehicles:[],signals,trip}];
+    });
+  }
+
   function network(data,layout,market=false) {
     const routes=[],curbs=[];
     const detour=market && Boolean(data.rapidMarket?.length);
@@ -2620,6 +2681,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       routes.push({kind:'local',name,direction:1,line,downtown:0,signals:signalsAlong(line,layout),stations:[],vehicles:[]});
     }
     routes.push(...crossStreetRoutes(data.roads,layout));
+    routes.push(...pilotTrips(routes,layout));
     return {routes,curbs};
   }
 
@@ -2636,7 +2698,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   }
 
   function updateRoute(route,dt,time,obstacles,city) {
-    const {vehicles,line,stations,signals}=route;
+    const {vehicles,line,stations,signals,trip}=route;
     vehicles.sort((a,b)=>b.s-a.s);
     for(let index=0;index<vehicles.length;index++) {
       const car=vehicles[index],leader=vehicles[index-1];
@@ -2647,6 +2709,14 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         continue;
       }
       if(car.s>=line.length-.01) {
+        if(trip) {
+          car.departAt ??= time+12;
+          if(time<car.departAt || obstacles.some(item=>item.distance<2 && item.s<car.length+12)) continue;
+          car.departAt=null;
+          car.s=car.length;
+          car.speed=0;
+          continue;
+        }
         const queue=vehicles.at(-1);
         if(queue!==car && queue.s<car.length+16) continue;
         car.s=car.length;
@@ -2656,19 +2726,27 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         continue;
       }
       const station=stations[car.stop];
-      let barrier=station?.s ?? Infinity;
+      let barrier=trip?line.length:station?.s ?? Infinity;
+      let reason='Approaching destination';
       const upcoming=signals.find(light=>light.s>=car.s-.04);
       if(upcoming) {
         const phase=signalPhase(upcoming.signal,upcoming.axis,time);
         const gap=upcoming.s-car.s;
-        if(phase>=yellow || phase>=green && gap>=car.speed*car.speed/8.4) barrier=Math.min(barrier,upcoming.s);
+        if((phase>=yellow || phase>=green && gap>=car.speed*car.speed/8.4) && upcoming.s<barrier) {
+          barrier=upcoming.s;
+          reason=upcoming.signal.cityHold?'Waiting for a walk signal':'Waiting at the light';
+        }
       }
       if(leader) barrier=Math.min(barrier,leader.s-leader.length-2.4);
       for(const obstacle of obstacles) {
-        if(obstacle.distance<1.95 && obstacle.s>car.s && obstacle.s-car.s<84) barrier=Math.min(barrier,obstacle.s-3.7);
+        if(obstacle.distance<1.95 && obstacle.s>car.s && obstacle.s-car.s<84 && obstacle.s-3.7<barrier) {
+          barrier=obstacle.s-3.7;
+          reason='Yielding to traffic';
+        }
       }
       const space=Math.max(0,barrier-car.s);
       let limit=car.cruise;
+      if(trip && Math.abs(car.s-trip.turn+9)<24) limit=Math.min(limit,5);
       if(route.downtown && (route.direction>0?car.s<route.downtown+10:car.s>line.length-route.downtown-27)) {
         const [,,dx,dz]=line.sample(car.s-8),[,,ex,ez]=line.sample(car.s+15);
         limit=Math.min(8.8,4.25+5.1*Math.max(0,dx*ex+dz*ez));
@@ -2681,6 +2759,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       car.s=Math.min(line.length,car.s+Math.min(advance,space));
       if(advance>=space) car.speed=0;
       car.braking=car.speed<previous-.015 || car.speed<.22 && space<1.2;
+      if(trip) car.status=car.speed<.75 || car.braking && space<18?reason:'Driving';
       if(station && station.s-car.s<.12 && station.s<=barrier+.01) {
         car.s=station.s;
         car.speed=0;
@@ -3010,7 +3089,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const paterson=route.stations.find(stop=>stop.name==='Paterson');
       const stateStreet=route.stations.find(stop=>stop.name==='State Street');
       const locals=Math.max(2,Math.min(10,Math.floor(route.line.length/135)));
-      const offsets=route.kind==='local'?Array.from({length:locals},(_,i)=>(i+.25+rng()*.44)/locals):
+      const offsets=route.trip?[route.trip.start/route.line.length]:
+        route.kind==='local'?Array.from({length:locals},(_,i)=>(i+.25+rng()*.44)/locals):
         bus?(route.direction>0?[.08,.28,.46,.70,.86,.94]:[.08,.24,.37,.57,.77,.91]):
         route.kind==='outer'?[.07,.20,.31,.43,.55,.65,.77,.87,.94]:[.11,.262,.38,.49,.58,.73,.80,.96];
       for(let slot=0;slot<offsets.length;slot++) {
@@ -3044,6 +3124,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     shadows.count=0;
     scene.add(shadows);
     const shadow=new T.Object3D(),blockers=[],buses=[];
+    const trips=routes.filter(route=>route.trip);
+    const marker=new T.Mesh(new T.SphereGeometry(.23,10,6),new T.MeshBasicMaterial({color:0xd8bdff}));
+    marker.visible=false;
+    scene.add(marker);
+    let trackedTrip=null;
 
     function pose(line,s) {
       const [x,z,dx,dz]=line.sample(s);
@@ -3077,6 +3162,13 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         const obstacles=[];
         if(player && !(onPlatform && route.kind==='bus')) obstacles.push(line.project(player[0],player[1]));
         if(parked) obstacles.push(line.project(parked.x,parked.z));
+        const neighbors=route.trip?[route.trip.approach,route.trip.exit]:
+          trips.filter(pilot=>pilot.trip.approach===route || pilot.trip.exit===route);
+        for(const neighbor of neighbors) for(const actor of neighbor.vehicles) {
+          if(actor.departAt) continue;
+          const [x,z]=neighbor.line.sample(actor.s-actor.length/2);
+          obstacles.push(line.project(x,z));
+        }
         for(let step=0;step<steps;step++) updateRoute(route,elapsed/steps,time-elapsed*(1-(step+1)/steps),obstacles,city);
         if(route.kind!=='bus') continue;
         for(const actor of vehicles) {
@@ -3092,11 +3184,12 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
     function render(camera) {
       blockers.length=0;
+      marker.visible=false;
       let shadowCount=0;
-      for(const {line,vehicles,stations,kind} of routes) {
+      for(const {line,vehicles,stations,kind,trip} of routes) {
         for(const actor of vehicles) {
           const [x,z]=line.sample(actor.s-(actor.bus?8:0));
-          const within=Math.hypot(x-camera.position.x,z-camera.position.z)<(actor.bus?680:kind==='local'?295:490);
+          const within=!actor.departAt && Math.hypot(x-camera.position.x,z-camera.position.z)<(actor.bus?680:kind==='local'?295:490);
           actor.body.visible=within;
           if(actor.bus) actor.trailer.visible=actor.bellows.visible=within;
           if(!within) continue;
@@ -3114,11 +3207,29 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
             }
           } else {
             place(actor.body,line,actor.s-actor.length*.5,1.88,actor.length,shadowCount++);
+            if(trip?.id===trackedTrip) {
+              marker.position.copy(actor.body.position);
+              marker.position.y+=2.25;
+              marker.visible=true;
+            }
           }
         }
       }
       shadows.count=shadowCount;
       shadows.instanceMatrix.needsUpdate=true;
+    }
+
+    function tripSnapshots(id) {
+      return trips.map(({line,trip,vehicles:[car]})=>{
+        const arrived=car.s>=line.length-.01;
+        const [x,z,dx,dz]=line.sample(arrived?line.length:car.s-car.length/2);
+        const [gx,gz]=line.sample(line.length);
+        const position=car.s<trip.turn?avenue:trip.street;
+        return {id:trip.id,name:trip.name,destination:trip.destination,street:position,
+          status:arrived?'Arrived':car.status || 'Driving',arrived,x,z,yaw:Math.atan2(dx,-dz),
+          next:!arrived && car.s<trip.turn?'Right onto '+trip.street:null,
+          goal:{x:gx,z:gz},route:trip.id===id && !arrived?line.remaining(car.s-car.length/2):null};
+      });
     }
 
     function blocked(x,z,radius) {
@@ -3306,6 +3417,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         }));
       }
       for(const {route,at,radius} of crossLanes.get(a)) for(const actor of route.vehicles) {
+        if(actor.departAt) continue;
         const front=actor.s+(actor.bus?0:actor.length*.5),back=front-actor.length;
         if(back>at+radius || front<at-radius) continue;
         const probes=actor.bus?8:3;
@@ -3317,7 +3429,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       return true;
     }
 
-    return {advance,render,blocked,buses,crossingClear,transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
+    return {advance,render,blocked,buses,crossingClear,tripSnapshots,trackTrip(id){trackedTrip=id;},transit:{platformAt,platformStart,stationStatus,board,ride,exit,release,
       services,summon,destinations,express}};
   }
 
@@ -5369,7 +5481,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 (() => {
   'use strict';
 
-  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',parked:'#93c8ff',place:'#e9cfab'};
+  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',parked:'#93c8ff',place:'#e9cfab',traffic:'#d8bdff'};
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
   function create(canvas,data,storage) {
@@ -5475,6 +5587,14 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         draw(last);
       }
     }
+    function frameTrip(trip) {
+      const points=trip.route?.length?trip.route:[[trip.x,trip.z]];
+      const east=points.map(point=>point[0]),south=points.map(point=>point[1]);
+      const minX=Math.min(...east),maxX=Math.max(...east),minZ=Math.min(...south),maxZ=Math.max(...south);
+      center=[(minX+maxX)/2,(minZ+maxZ)/2];
+      const {width,height}=canvas.getBoundingClientRect();
+      zoom=clamp(Math.min(width/Math.max(120,maxX-minX+95),height/Math.max(120,maxZ-minZ+95)),.18,2.2);
+    }
     function magnify(multiplier) {
       zoom=clamp(zoom*multiplier,.13,2.2);
       if(last) draw(last);
@@ -5517,7 +5637,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity}=state;
+      const {player,target,route,points,buses,car,activity,trip}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -5533,6 +5653,13 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       ctx.drawImage(base,west-view.x,north-view.z,east-west,south-north);
       ctx.restore();
 
+      if(trip?.route?.length>1) {
+        ctx.save();
+        ctx.beginPath();path(ctx,trip.route.map(([x,z])=>project(x,z)));
+        ctx.strokeStyle=colors.traffic;
+        ctx.lineWidth=expanded?5:3;
+        ctx.setLineDash([9,5]);ctx.stroke();ctx.restore();
+      }
       if(route?.points.length) {
         const locations=route.points.map(point=>project(point.x,point.z));
         locations[0]=project(player.x,player.z);
@@ -5578,6 +5705,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       for(const [x,z,dx,dz,boarding] of buses) flag(x,z,'bus',boarding?'#b7f1db':colors.bus,false,Math.atan2(dx,-dz)+angle);
       if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
+      if(trip) {
+        flag(trip.goal.x,trip.goal.z,'goal',colors.traffic,true);
+        if(!trip.arrived) flag(trip.x,trip.z,'car',colors.traffic,true,trip.yaw+angle);
+      }
       flag(player.x,player.z,'player',colors.player,true,player.yaw+angle);
 
       ctx.fillStyle='#182c34d9';
@@ -5605,7 +5736,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       if(!expanded) return;
       event.preventDefault();magnify(event.deltaY>0?.86:1.16);
     },{passive:false});
-    return {build,draw,open,toggle,orientation,recenter,magnify};
+    return {build,draw,open,toggle,orientation,recenter,frameTrip,magnify};
   }
 
   window.MadisonFieldMap={create};
@@ -6154,9 +6285,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     return node;
   }
 
-  function create(city,{guide,offer,toast,sound}) {
+  function create(city,{guide,offer,toast,sound,selectTrip}) {
     let lastRead=-1,snapshot=city.snapshot(),paint=-1,mapPaint=-1;
     const watch=$('city-watch');
+    const vehicles=new Map(),traffic=$('city-traffic'),list=$('city-traffic-list');
     function read(force=false) {
       const time=performance.now();
       if(force || time-lastRead>=360) {snapshot=city.snapshot();lastRead=time;}
@@ -6205,6 +6337,27 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const statsText=count(stats.boarded,'boarding')+' · '+count(stats.walks,'walk phase');
       $('city-counts').textContent=statsText;
     }
+    function trafficRows(rows,selected) {
+      if(watch.hidden || !traffic.open) return;
+      for(const row of rows) {
+        let entry=vehicles.get(row.id);
+        if(!entry) {
+          const button=text('button','');
+          button.type='button';
+          const title=text('strong',row.destination),status=text('span','');
+          button.append(title,status);
+          button.addEventListener('click',()=>selectTrip(row.id));
+          list.append(button);
+          entry={button,status};
+          vehicles.set(row.id,entry);
+        }
+        const active=String(selected===row.id);
+        if(entry.button.getAttribute('aria-pressed')!==active) entry.button.setAttribute('aria-pressed',active);
+        const info=row.name+' · '+row.street+' · '+row.status;
+        if(entry.status.textContent!==info) entry.status.textContent=info;
+      }
+      $('city-traffic-actions').hidden=!selected;
+    }
     function update(playing) {
       const choice=playing?offer():null;
       $('city-panel').hidden=!choice;
@@ -6224,7 +6377,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('city-toggle').addEventListener('click',()=>toggle());
     $('city-close').addEventListener('click',()=>toggle(false));
     $('city-sound').addEventListener('click',toggleSound);
-    return {read,toggle,update,mapRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
+    return {read,toggle,update,mapRows,trafficRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
   }
   window.MadisonCityUI={create};
 })();
@@ -7772,7 +7925,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           return canvas.toDataURL('image/jpeg',.78);
         } catch { return null; }
       },
-      transit:traffic.transit,advanceTraffic(time,player,parked,driving=false) {
+      transit:traffic.transit,tripSnapshots:traffic.tripSnapshots,trackTrip:traffic.trackTrip,advanceTraffic(time,player,parked,driving=false) {
         city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null,parked));
         traffic.advance(time,player,parked);
       },platforms:layout.stops,
@@ -7910,6 +8063,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   const carSave='isthmus-parked-car-v1';
   const carName='Your parked car';
   let navigation,manualTarget=null,gpsCache=null,parkedCar=null,boardingStop=null;
+  let trackedTrip=null,nearbyTrip=null;
   const player=()=>({x,z,yaw,mode:state,flying:state==='fly'});
 
   function loadStationPoints() {
@@ -7950,10 +8104,34 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   function drawMap() {
     const target=destination(),route=gps(target);
+    const traffic=engine?.tripSnapshots(trackedTrip) || [];
+    const trip=traffic.find(row=>row.id===trackedTrip);
+    cityUI?.trafficRows(traffic,trackedTrip);
+    const nearby=$('traffic-nearby');
+    nearbyTrip=null;
+    if(!expanded && (state==='walk' || state==='drive')) {
+      let range=29;
+      for(const car of traffic) {
+        const dx=car.x-x,dz=car.z-z,distance=Math.hypot(dx,dz);
+        if(car.arrived || distance>=range || distance>9 && dx*Math.sin(yaw)-dz*Math.cos(yaw)<distance*.36) continue;
+        nearbyTrip=car;
+        range=distance;
+      }
+    }
+    nearby.hidden=!nearbyTrip;
+    if(nearbyTrip) {
+      const label='See route to '+nearbyTrip.destination;
+      if(nearby.textContent!==label) nearby.textContent=label;
+    }
+    $('map-traffic').hidden=!trip;
+    if(trip) {
+      $('map-traffic-destination').textContent=trip.destination;
+      $('map-traffic-status').textContent=[trip.street,trip.status,trip.next].filter(Boolean).join(' · ');
+    }
     fieldMap.draw({player:player(),target,route,points:points.map(point=>{
       const [x,z]=point.marker || [point.x,point.z];
       return {x,z,transit:point.transit};
-    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read()});
+    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip});
     if(expanded) cityUI?.mapRows(target);
     const meters=target?route?.distance ?? Math.hypot(x-target.x,z-target.z):0;
     const length=meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m';
@@ -7997,6 +8175,13 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     drawMap();
   }
 
+  function selectTrip(id,open=false) {
+    trackedTrip=id;
+    engine.trackTrip(id);
+    if(open) setMap(true);
+    else drawMap();
+  }
+
   function setMap(open,redraw=true) {
     expanded=open;
     $('map-card').classList.toggle('expanded',open);
@@ -8009,6 +8194,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     clearControls();
     fieldMap.open(open,player(),destination());
     if(open) {
+      const trip=trackedTrip && engine.tripSnapshots(trackedTrip).find(row=>row.id===trackedTrip);
+      if(trip) fieldMap.frameTrip(trip);
       $('help').hidden=true;
       $('help-toggle').setAttribute('aria-expanded','false');
       showObjectives();
@@ -8556,11 +8743,13 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   function bind() {
     citySound=MadisonCitySound.create();
-    cityUI=MadisonCityUI.create(engine.city,{guide,offer:cityOffer,toast,sound:citySound});
+    cityUI=MadisonCityUI.create(engine.city,{guide,offer:cityOffer,toast,sound:citySound,selectTrip});
     const walkStart=()=>story?storyStart():engine.market?.start || points[0];
     function returnTitle() {
       if(story && state==='drive' && !leaveCar()) {setMap(false);return;}
       manualTarget=null;
+      trackedTrip=null;
+      engine.trackTrip(null);
       cityUI.toggle(false);
       changeMode('intro',points[0]);
     }
@@ -8580,6 +8769,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('encounter-action').addEventListener('click',storyInteract);
     $('car-action').addEventListener('click',()=>state==='drive'?leaveCar():enterCar());
     $('city-action').addEventListener('click',cityInteract);
+    $('traffic-nearby').addEventListener('click',()=>{if(nearbyTrip) selectTrip(nearbyTrip.id,true);});
+    $('city-traffic').addEventListener('toggle',drawMap);
+    $('city-traffic-map').addEventListener('click',()=>setMap(true));
+    $('city-traffic-clear').addEventListener('click',()=>selectTrip(null));
+    $('map-traffic-clear').addEventListener('click',()=>selectTrip(null));
     $('home').addEventListener('click',returnTitle);
     $('map-home').addEventListener('click',returnTitle);
     if(storyMode) {

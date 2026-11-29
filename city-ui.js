@@ -10,9 +10,10 @@
     return node;
   }
 
-  function create(city,{guide,offer,toast,sound}) {
+  function create(city,{guide,offer,toast,sound,selectTrip}) {
     let lastRead=-1,snapshot=city.snapshot(),paint=-1,mapPaint=-1;
     const watch=$('city-watch');
+    const vehicles=new Map(),traffic=$('city-traffic'),list=$('city-traffic-list');
     function read(force=false) {
       const time=performance.now();
       if(force || time-lastRead>=360) {snapshot=city.snapshot();lastRead=time;}
@@ -61,6 +62,27 @@
       const statsText=count(stats.boarded,'boarding')+' · '+count(stats.walks,'walk phase');
       $('city-counts').textContent=statsText;
     }
+    function trafficRows(rows,selected) {
+      if(watch.hidden || !traffic.open) return;
+      for(const row of rows) {
+        let entry=vehicles.get(row.id);
+        if(!entry) {
+          const button=text('button','');
+          button.type='button';
+          const title=text('strong',row.destination),status=text('span','');
+          button.append(title,status);
+          button.addEventListener('click',()=>selectTrip(row.id));
+          list.append(button);
+          entry={button,status};
+          vehicles.set(row.id,entry);
+        }
+        const active=String(selected===row.id);
+        if(entry.button.getAttribute('aria-pressed')!==active) entry.button.setAttribute('aria-pressed',active);
+        const info=row.name+' · '+row.street+' · '+row.status;
+        if(entry.status.textContent!==info) entry.status.textContent=info;
+      }
+      $('city-traffic-actions').hidden=!selected;
+    }
     function update(playing) {
       const choice=playing?offer():null;
       $('city-panel').hidden=!choice;
@@ -80,7 +102,7 @@
     $('city-toggle').addEventListener('click',()=>toggle());
     $('city-close').addEventListener('click',()=>toggle(false));
     $('city-sound').addEventListener('click',toggleSound);
-    return {read,toggle,update,mapRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
+    return {read,toggle,update,mapRows,trafficRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
   }
   window.MadisonCityUI={create};
 })();

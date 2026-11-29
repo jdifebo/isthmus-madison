@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',parked:'#93c8ff',place:'#e9cfab'};
+  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',parked:'#93c8ff',place:'#e9cfab',traffic:'#d8bdff'};
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
   function create(canvas,data,storage) {
@@ -107,6 +107,14 @@
         draw(last);
       }
     }
+    function frameTrip(trip) {
+      const points=trip.route?.length?trip.route:[[trip.x,trip.z]];
+      const east=points.map(point=>point[0]),south=points.map(point=>point[1]);
+      const minX=Math.min(...east),maxX=Math.max(...east),minZ=Math.min(...south),maxZ=Math.max(...south);
+      center=[(minX+maxX)/2,(minZ+maxZ)/2];
+      const {width,height}=canvas.getBoundingClientRect();
+      zoom=clamp(Math.min(width/Math.max(120,maxX-minX+95),height/Math.max(120,maxZ-minZ+95)),.18,2.2);
+    }
     function magnify(multiplier) {
       zoom=clamp(zoom*multiplier,.13,2.2);
       if(last) draw(last);
@@ -149,7 +157,7 @@
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity}=state;
+      const {player,target,route,points,buses,car,activity,trip}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -165,6 +173,13 @@
       ctx.drawImage(base,west-view.x,north-view.z,east-west,south-north);
       ctx.restore();
 
+      if(trip?.route?.length>1) {
+        ctx.save();
+        ctx.beginPath();path(ctx,trip.route.map(([x,z])=>project(x,z)));
+        ctx.strokeStyle=colors.traffic;
+        ctx.lineWidth=expanded?5:3;
+        ctx.setLineDash([9,5]);ctx.stroke();ctx.restore();
+      }
       if(route?.points.length) {
         const locations=route.points.map(point=>project(point.x,point.z));
         locations[0]=project(player.x,player.z);
@@ -210,6 +225,10 @@
       for(const [x,z,dx,dz,boarding] of buses) flag(x,z,'bus',boarding?'#b7f1db':colors.bus,false,Math.atan2(dx,-dz)+angle);
       if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
+      if(trip) {
+        flag(trip.goal.x,trip.goal.z,'goal',colors.traffic,true);
+        if(!trip.arrived) flag(trip.x,trip.z,'car',colors.traffic,true,trip.yaw+angle);
+      }
       flag(player.x,player.z,'player',colors.player,true,player.yaw+angle);
 
       ctx.fillStyle='#182c34d9';
@@ -237,7 +256,7 @@
       if(!expanded) return;
       event.preventDefault();magnify(event.deltaY>0?.86:1.16);
     },{passive:false});
-    return {build,draw,open,toggle,orientation,recenter,magnify};
+    return {build,draw,open,toggle,orientation,recenter,frameTrip,magnify};
   }
 
   window.MadisonFieldMap={create};

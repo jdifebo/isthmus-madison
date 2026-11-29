@@ -13,7 +13,7 @@
   <meta name="madison-trees" content="assets/madison-boughs.webp">
   <meta name="madison-pediments" content="assets/madison-pediments.jpg">
   <title>Isthmus · Downtown Madison</title>
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
   <main id="game" aria-label="Downtown Madison open world">
@@ -66,6 +66,7 @@
       <div class="reticle" aria-hidden="true"></div>
       <div id="speedometer" class="speedometer glass" hidden><strong id="speed">0</strong><span>MPH</span></div>
       <div id="altimeter" class="speedometer glass" aria-label="Height above the surface" hidden><strong id="altitude">0</strong><span>M ABOVE<br>GROUND</span></div>
+      <button id="traffic-nearby" class="traffic-nearby glass small" type="button" hidden></button>
       <section id="transit-panel" class="transit-panel glass" aria-label="Metro Rapid boarding" hidden>
         <div><p id="transit-route" class="eyebrow">Route A</p><p id="transit-status" aria-live="polite"></p></div>
         <button id="transit-action" type="button" class="glass" hidden><span id="transit-action-label"></span><kbd>E</kbd></button>
@@ -119,6 +120,10 @@
           <section class="map-route" aria-labelledby="map-destination"><p class="eyebrow">Navigation</p><h3 id="map-destination">No destination</h3><p id="map-directions">Choose a place or objective.</p>
             <div class="map-actions"><button id="map-find-car" class="glass small" type="button" hidden>Find my car</button><button id="map-clear" class="glass small" type="button" hidden>Clear waypoint</button></div>
           </section>
+          <section id="map-traffic" hidden>
+            <p class="eyebrow">Tracked car</p><h3 id="map-traffic-destination"></h3><p id="map-traffic-status"></p>
+            <div class="map-actions"><button id="map-traffic-clear" class="glass small" type="button">Stop tracking</button></div>
+          </section>
           <section id="map-objectives" hidden><h3>Objectives</h3><div id="map-objective-list" class="map-locations"></div></section>
           <details id="map-city"><summary>City activity</summary><div id="map-city-list" class="map-activity"></div></details>
           <section><h3>Places</h3><div id="landmarks" class="map-locations"></div></section>
@@ -132,6 +137,14 @@
       <header><div><h2 id="city-title">City Watch</h2><p id="city-counts"></p></div>
         <button id="city-sound" class="glass small" type="button" aria-pressed="false">Sound off</button>
         <button id="city-close" class="glass small" type="button" aria-label="Close City Watch">×</button></header>
+      <details id="city-traffic">
+        <summary>Traffic</summary>
+        <div id="city-traffic-list" class="map-activity"></div>
+        <div class="traffic-actions" id="city-traffic-actions" hidden>
+          <button id="city-traffic-map" class="glass small" type="button">Open route map</button>
+          <button id="city-traffic-clear" class="glass small" type="button">Stop tracking</button>
+        </div>
+      </details>
       <ol id="city-feed"></ol>
     </aside>
     <section id="help" class="glass help" aria-label="All controls" hidden>
@@ -207,7 +220,7 @@
   <script src="homes.js?v=5"></script>
   <script src="places.js"></script>
   <script src="landscape.js?v=10"></script>
-  <script src="traffic.js?v=8"></script>
+  <script src="traffic.js?v=9"></script>
   <script src="parking.js?v=2"></script>
   <script src="market.js"></script>
   <script src="dispatch.js"></script>
@@ -217,11 +230,11 @@
   <script src="pedestrians.js?v=5"></script>
   <script src="streetscape.js?v=5"></script>
   <script src="navigation.js?v=2"></script>
-  <script src="field-map.js?v=2"></script>
+  <script src="field-map.js?v=3"></script>
   <script src="city.js?v=3"></script>
-  <script src="city-ui.js?v=2"></script>
+  <script src="city-ui.js?v=3"></script>
   <script src="city-sound.js"></script>
-  <script src="world.js?v=15"></script>
-  <script src="game.js?v=14"></script>
+  <script src="world.js?v=16"></script>
+  <script src="game.js?v=15"></script>
 </body>
 </html>

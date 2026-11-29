@@ -29,6 +29,8 @@ Sidewalk sets on State Street and Library Mall, a sketch circle on Capitol Squar
 
 Press **L** for City Watch and its activity feed. Turn on **Sound** there to hear nearby guitar, bus, and crossing sounds. On foot, press **E** near a performer to ask for an encore, or at a marked crossing to request a walk signal. The **City activity** list on the pause map shows where things are happening and lets you set a route there. All events and timing are fictional. [Watch State Street](https://jdifebo.github.io/isthmus-madison/?watch=state) · [Watch near Breese Stevens](https://jdifebo.github.io/isthmus-madison/?watch=paterson)
 
+Open **Traffic** in City Watch to follow the pilot cars at Blair and Paterson. Select a car to see its planned route on the field map, along with its current street, destination, and why it is waiting. The **See route** button also appears when one of those cars is nearby.
+
 ## Controls
 
 | Action | Input |

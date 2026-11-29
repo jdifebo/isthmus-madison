@@ -64,6 +64,7 @@
   const carSave='isthmus-parked-car-v1';
   const carName='Your parked car';
   let navigation,manualTarget=null,gpsCache=null,parkedCar=null,boardingStop=null;
+  let trackedTrip=null,nearbyTrip=null;
   const player=()=>({x,z,yaw,mode:state,flying:state==='fly'});
 
   function loadStationPoints() {
@@ -104,10 +105,34 @@
 
   function drawMap() {
     const target=destination(),route=gps(target);
+    const traffic=engine?.tripSnapshots(trackedTrip) || [];
+    const trip=traffic.find(row=>row.id===trackedTrip);
+    cityUI?.trafficRows(traffic,trackedTrip);
+    const nearby=$('traffic-nearby');
+    nearbyTrip=null;
+    if(!expanded && (state==='walk' || state==='drive')) {
+      let range=29;
+      for(const car of traffic) {
+        const dx=car.x-x,dz=car.z-z,distance=Math.hypot(dx,dz);
+        if(car.arrived || distance>=range || distance>9 && dx*Math.sin(yaw)-dz*Math.cos(yaw)<distance*.36) continue;
+        nearbyTrip=car;
+        range=distance;
+      }
+    }
+    nearby.hidden=!nearbyTrip;
+    if(nearbyTrip) {
+      const label='See route to '+nearbyTrip.destination;
+      if(nearby.textContent!==label) nearby.textContent=label;
+    }
+    $('map-traffic').hidden=!trip;
+    if(trip) {
+      $('map-traffic-destination').textContent=trip.destination;
+      $('map-traffic-status').textContent=[trip.street,trip.status,trip.next].filter(Boolean).join(' · ');
+    }
     fieldMap.draw({player:player(),target,route,points:points.map(point=>{
       const [x,z]=point.marker || [point.x,point.z];
       return {x,z,transit:point.transit};
-    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read()});
+    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip});
     if(expanded) cityUI?.mapRows(target);
     const meters=target?route?.distance ?? Math.hypot(x-target.x,z-target.z):0;
     const length=meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m';
@@ -151,6 +176,13 @@
     drawMap();
   }
 
+  function selectTrip(id,open=false) {
+    trackedTrip=id;
+    engine.trackTrip(id);
+    if(open) setMap(true);
+    else drawMap();
+  }
+
   function setMap(open,redraw=true) {
     expanded=open;
     $('map-card').classList.toggle('expanded',open);
@@ -163,6 +195,8 @@
     clearControls();
     fieldMap.open(open,player(),destination());
     if(open) {
+      const trip=trackedTrip && engine.tripSnapshots(trackedTrip).find(row=>row.id===trackedTrip);
+      if(trip) fieldMap.frameTrip(trip);
       $('help').hidden=true;
       $('help-toggle').setAttribute('aria-expanded','false');
       showObjectives();
@@ -710,11 +744,13 @@
 
   function bind() {
     citySound=MadisonCitySound.create();
-    cityUI=MadisonCityUI.create(engine.city,{guide,offer:cityOffer,toast,sound:citySound});
+    cityUI=MadisonCityUI.create(engine.city,{guide,offer:cityOffer,toast,sound:citySound,selectTrip});
     const walkStart=()=>story?storyStart():engine.market?.start || points[0];
     function returnTitle() {
       if(story && state==='drive' && !leaveCar()) {setMap(false);return;}
       manualTarget=null;
+      trackedTrip=null;
+      engine.trackTrip(null);
       cityUI.toggle(false);
       changeMode('intro',points[0]);
     }
@@ -734,6 +770,11 @@
     $('encounter-action').addEventListener('click',storyInteract);
     $('car-action').addEventListener('click',()=>state==='drive'?leaveCar():enterCar());
     $('city-action').addEventListener('click',cityInteract);
+    $('traffic-nearby').addEventListener('click',()=>{if(nearbyTrip) selectTrip(nearbyTrip.id,true);});
+    $('city-traffic').addEventListener('toggle',drawMap);
+    $('city-traffic-map').addEventListener('click',()=>setMap(true));
+    $('city-traffic-clear').addEventListener('click',()=>selectTrip(null));
+    $('map-traffic-clear').addEventListener('click',()=>selectTrip(null));
     $('home').addEventListener('click',returnTitle);
     $('map-home').addEventListener('click',returnTitle);
     if(storyMode) {

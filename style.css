@@ -177,6 +177,15 @@ h1, h2, p { margin: 0; }
 .city-watch li { padding: 8px 0; border-top: 1px solid var(--line); }
 .city-watch li p { font-size: 13px; line-height: 1.38; }
 .city-topic { display: block; margin-bottom: 2px; color: #a6e3c3; font-size: 11px; font-weight: 700; }
+#city-traffic { margin: 0 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+#city-traffic summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+#city-traffic-list button[aria-pressed="true"] { border-color: #d8bdff; background: #443a54; }
+.traffic-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.traffic-nearby {
+  position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); z-index: 2;
+  max-width: calc(100% - 36px); color: #e9d8ff; border-color: #a587c8;
+}
+#map-traffic .eyebrow { color: #d8bdff; }
 .map-activity { display: grid; gap: 5px; margin-top: 8px; }
 .map-activity button { display: grid; gap: 2px; text-align: left; border: 1px solid var(--line); border-radius: 5px; padding: 6px 8px; }
 .map-activity button:hover, .map-activity button[aria-current="true"] { background: #40544b; }
@@ -308,6 +317,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   .control-bar { bottom: 22px; gap: 5px; }
   .speedometer { bottom: 123px; }
   .riding .transit-panel { bottom: 117px; }
+  .traffic-nearby { bottom: 224px; }
   .help { bottom: 122px; }
   .credits { bottom: 9px; }
   .map-card.expanded .map-layout { grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(185px,57%) 1fr; }
