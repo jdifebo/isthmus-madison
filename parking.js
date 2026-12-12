@@ -7,7 +7,7 @@
 
   function create(geo,layout,market,routes=[]) {
     const {data,streetCandidates,segmentDistance,ground,inBuilding,onWater,random}=geo;
-    const rng=random(81396),slots=[],parked=[],spatial=new Map(),districts=new Map();
+    const rng=random(81396),parked=[],spatial=new Map(),districts=new Map();
     const lanes=new Map();
     for(const route of routes) {
       for(const name of route.streetNames || (route.name?[route.name]:[])) {
@@ -35,14 +35,11 @@
           })) continue;
           const sx=dx*side,sz=dz*side;
           if([-2.24,2.24].some(d=>inBuilding(x+sx*d,z+sz*d,1.06) || onWater(x+sx*d,z+sz*d))) continue;
-          const slot={x,z,yaw:Math.atan2(sx,-sz),name,dx:sx,dz:sz,y:ground(x,z)};
-          slots.push(slot);
           const district=Math.floor(x/132)+','+Math.floor(z/132);
           const used=districts.get(district) || 0;
           if(used>=3 || rng()>(Math.hypot(x*.71,z*.65)<1100?.065:.028) ||
             parked.some(p=>Math.abs(p.x-x)<5.8 && Math.abs(p.z-z)<5.8 && Math.hypot(p.x-x,p.z-z)<5.8)) continue;
-          slot.occupied=true;
-          const car={...slot,style:Math.floor(rng()*8)};
+          const car={x,z,yaw:Math.atan2(sx,-sz),name,dx:sx,dz:sz,y:ground(x,z),style:Math.floor(rng()*8)};
           parked.push(car);
           districts.set(district,used+1);
           const id=key(x,z);
@@ -58,18 +55,7 @@
       }
       return false;
     }
-    function nearest(x,z,accept=()=>true) {
-      let best=null,distance=260;
-      for(const slot of slots) {
-        if(slot.occupied) continue;
-        const length=Math.hypot(x-slot.x,z-slot.z);
-        if(length>distance || length<4 || collision(slot.x,slot.z,1.9) || !accept(slot)) continue;
-        best=slot;
-        distance=length;
-      }
-      return best;
-    }
-    return {parked,nearest,collision};
+    return {parked,collision};
   }
 
   function overlaps(car,x,z,radius) {
@@ -78,5 +64,5 @@
     return across*across+along*along<radius*radius;
   }
 
-  window.MadisonParking={create,overlaps};
+  window.MadisonParking={create};
 })();

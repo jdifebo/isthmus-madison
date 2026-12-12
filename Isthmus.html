@@ -89,8 +89,6 @@ h1, h2, p { margin: 0; }
 .start-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .start-actions :is(button,a) { min-height: 50px; font-weight: 700; padding: 12px 17px; }
 .start-actions a { display: inline-flex; align-items: center; text-decoration: none; color: #ffe0ae; }
-.start-actions a.primary { color: #2c2221; }
-.story-mode #scene-toggle { display: none; }
 .primary { border-radius: 8px; background: linear-gradient(145deg,#ffe0ae,var(--accent)); color: #2c2221; }
 .primary:hover { background: #ffd2a8; }
 #loading { color: var(--dim); margin-top: 17px; width: min(320px, 100%); font-size: 14px; }
@@ -146,12 +144,10 @@ h1, h2, p { margin: 0; }
 .map-locations { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 8px; }
 .map-locations button { text-align: left; font-size: 13px; border: 1px solid var(--line); border-radius: 5px; padding: 7px; }
 .map-locations button[aria-current="true"] { background: #ffc18c19; border-color: #ffc18c72; }
-#map-objective-list { grid-template-columns: 1fr; }
 .map-key { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; margin-bottom: 13px; }
 .map-key i { width: 7px; height: 7px; border-radius: 2px; background: #eaffff; display: inline-block; }
 .map-key i:nth-child(2) { background: #ffcb77; transform: rotate(45deg); }
-.map-key i:nth-child(3) { background: #93c8ff; }
-.map-key i:nth-child(4) { background: #80d5bc; border-radius: 50%; }
+.map-key i:nth-child(3) { background: #80d5bc; border-radius: 50%; }
 .credits { position: absolute; bottom: 15px; right: clamp(18px, 3.3vw, 55px); font-size: 12px; color: #edf3e7; }
 .credits-popup { position: absolute; bottom: 26px; right: 0; padding: 12px; display: grid; gap: 6px; width: min(320px, 85vw); z-index: 6; }
 .place { position: absolute; left: clamp(18px, 3.3vw, 55px); top: 94px; text-shadow: 0 2px 9px #101620; pointer-events: none; }
@@ -176,8 +172,7 @@ h1, h2, p { margin: 0; }
 }
 .transit-panel .eyebrow { color: #a6edf2; letter-spacing: .14em; }
 #transit-status, #market-stall-name { margin-top: 3px; font-size: 14px; }
-#transit-action, #transit-destinations, #market-browse, #car-action { padding: 7px 9px; font-size: 14px; white-space: nowrap; }
-#car-panel { border-color: #93c8ff8a; }
+#transit-action, #transit-destinations, #market-browse { padding: 7px 9px; font-size: 14px; white-space: nowrap; }
 #city-panel { border-left-color: #a6e3c3; }
 #city-action { padding: 7px 9px; font-size: 14px; }
 #city-place { font-size: 14px; font-weight: 700; }
@@ -220,59 +215,21 @@ h1, h2, p { margin: 0; }
 .transit-choices p { font-size: 14px; color: var(--dim); }
 #market-panel { border-left-color: var(--accent); }
 #market-panel .eyebrow { color: var(--accent); }
-.story-balance { color: #ffe0ae; margin-top: 8px; font-weight: 750; font-variant-numeric: tabular-nums; }
-.story-objective {
-  position: absolute; top: 31px; right: clamp(18px, 3.3vw, 55px); margin-top: 60px;
-  width: min(305px, calc(100% - 36px)); padding: 11px 13px; border-left: 3px solid var(--accent);
-}
-.story-objective > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-#objective-title { font-weight: 750; }
-#objective-distance { color: var(--accent); white-space: nowrap; font-size: 13px; font-variant-numeric: tabular-nums; }
-#objective-step { font-size: 13px; margin-top: 4px; color: #e8e1d3; }
 .gps-hint {
-  position: absolute; right: clamp(18px, 3.3vw, 55px); top: 168px; padding: 6px 9px;
+  position: absolute; right: clamp(18px, 3.3vw, 55px); top: 89px; padding: 6px 9px;
   color: #c7f2ee; font-size: 12px; max-width: min(305px, calc(100% - 36px));
 }
-body:has(#story-objective[hidden]) .gps-hint { top: 89px; }
 @media (max-width: 660px) {
-  .gps-hint { top: 245px; right: 18px; }
-  body:has(#story-objective[hidden]) .gps-hint { top: 154px; }
+  .gps-hint { top: 154px; right: 18px; }
 }
-#encounter-panel { border-left-color: var(--accent); font-size: 14px; font-weight: 700; }
-#encounter-action { padding: 7px 9px; font-weight: 500; white-space: nowrap; }
-.journal {
-  width: min(680px, calc(100% - 32px)); max-height: min(760px, calc(100% - 32px));
+.transit-dialog {
+  width: min(510px, calc(100% - 32px)); max-height: calc(100% - 32px);
   padding: clamp(15px, 3vw, 28px); border: 1px solid var(--line); border-radius: 13px;
   background: #1b2b35; color: var(--ink); box-shadow: 0 18px 55px #071016a6;
 }
-.journal::backdrop { background: #0b161f9c; }
-.journal header, .journal-header-actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.journal-header-actions { align-items: center; }
-.journal-header-actions strong { color: #ffe0ae; }
-.journal h2 { font: 39px/1.02 var(--serif); margin-top: 6px; letter-spacing: -.035em; }
-#journal-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin: 15px 0 3px; }
-#journal-tabs button { padding: 8px clamp(7px, 1.5vw, 15px); border-bottom: 2px solid transparent; font-size: 14px; color: var(--dim); }
-#journal-tabs button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--ink); background: #ffc18c12; }
-.journal-list { list-style: none; margin: 0; padding: 0; }
-.journal-row, .encounter-row, .journal-photos { padding: 11px 9px; border-bottom: 1px solid #e9dec325; }
-.journal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 16px; align-items: start; }
-.journal-row.tracked { background: #ffcd7f0d; box-shadow: inset 2px 0 var(--accent); }
-.journal-row h3, .journal-photos h3 { margin: 3px 0 4px; font: 21px/1.1 var(--serif); }
-.journal-row p:not(.eyebrow), .encounter-row p:not(.eyebrow), .journal-empty, .save-status { font-size: 13px; color: var(--dim); }
-.journal-row .journal-goal { color: var(--ink); margin-top: 4px; }
-.journal-actions { display: grid; gap: 6px; justify-items: end; }
-.journal-status { color: #f7c48d; font-size: 12px; font-weight: 700; white-space: nowrap; }
-.journal-actions button, .encounter-row button { white-space: normal; }
-.journal button:disabled { cursor: default; }
-.journal-empty, .save-status { margin-top: 12px; }
-#journal-complete { padding: 9px; color: #c7ebca; font-size: 14px; }
-.encounter { width: min(510px, calc(100% - 32px)); }
-.encounter header { margin-bottom: 12px; }
-.encounter-row { padding-inline: 0; }
-.encounter-row button { text-align: left; margin: 5px 0; }
-.postcard-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(112px,1fr)); gap: 8px; }
-.postcard-grid figure { margin: 0; font-size: 12px; color: var(--dim); }
-.postcard-grid img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 5px; margin-bottom: 3px; }
+.transit-dialog::backdrop { background: #0b161f9c; }
+.transit-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.transit-dialog h2 { font: 39px/1.02 var(--serif); margin-top: 6px; letter-spacing: -.035em; }
 .market-dialog {
   width: min(450px, calc(100% - 32px)); max-height: calc(100% - 32px); padding: 22px;
   border: 1px solid var(--line); border-radius: 13px; background: #202e35; color: var(--ink);
@@ -282,11 +239,9 @@ body:has(#story-objective[hidden]) .gps-hint { top: 89px; }
 .market-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .market-dialog h2 { font: 33px/1.12 var(--serif); margin-top: 6px; }
 .market-dialog ul { list-style: none; margin: 19px 0 10px; padding: 0; border-top: 1px solid var(--line); }
-.market-dialog li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.market-dialog li { padding: 11px 0; border-bottom: 1px solid var(--line); }
 .market-dialog li h3 { margin: 0; font: 19px/1.2 var(--serif); }
-.market-dialog li p, #market-basket { color: var(--dim); font-size: 13px; margin-top: 4px; }
-.market-dialog li button { flex: none; }
-.market-dialog li button[aria-pressed="true"] { color: var(--accent); border-color: #ffc18c80; }
+.market-dialog li p { color: var(--dim); font-size: 13px; margin-top: 4px; }
 .travel {
   display: flex; gap: 4px; align-items: center; padding: 4px;
   position: absolute; top: 24px; left: 50%; transform: translateX(-50%);
@@ -367,15 +322,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   .rail-actions .small { padding-inline: 8px; }
 }
 @media (max-width: 660px) {
-  .story-objective { top: 161px; right: 18px; margin: 0; width: min(260px, calc(100% - 36px)); }
-  .story-mode .place h2 { font-size: clamp(23px, 6vw, 33px); }
-  .story-mode .place { top: 65px; }
-  .story-mode .story-balance { font-size: 13px; }
-  #encounter-action kbd { display: none; }
   .city-watch { bottom: 284px; max-height: max(130px,calc(100% - 440px)); }
-}
-@media (max-height: 430px) and (max-width: 755px) {
-  .story-objective { top: 70px; width: min(218px, 40vw); }
 }
 @media (max-width: 570px) and (max-height: 650px) {
   #game:not(.playing) .map-card:not(.expanded) { display: none; }
@@ -388,7 +335,6 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
 }
 @media (max-width: 460px) {
   .rail-actions #city-toggle { padding-inline: 5px; }
-  .story-mode .rail-actions { flex-wrap: wrap; justify-content: flex-end; }
 }
 @media (pointer: coarse) and (max-width: 755px) {
   .speedometer { bottom: 215px; }
@@ -409,7 +355,6 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
       </button>
       <div class="rail-actions">
         <button id="city-toggle" class="glass small" type="button" aria-controls="city-watch" aria-expanded="false" hidden>City <kbd>L</kbd></button>
-        <button id="journal-toggle" class="glass small" type="button" aria-haspopup="dialog" hidden>Journal <kbd>J</kbd></button>
         <a id="scene-toggle" class="glass small" href="?market=1">Market</a>
         <button id="light" class="glass small" type="button" aria-label="Change time of day"><span aria-hidden="true">☀</span> <span id="light-label">Golden hour</span></button>
         <button id="map-toggle" class="glass small" type="button" aria-expanded="false"><span aria-hidden="true">⌖</span> Map <kbd>M</kbd></button>
@@ -418,16 +363,14 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
     <section id="intro" class="intro" aria-labelledby="title">
       <p class="eyebrow"><span></span> 43°04′ N &nbsp; 89°23′ W</p>
       <h1 id="title">Downtown<br><em>Madison</em></h1>
-      <p class="lede">Take your first shift, buy a place of your own, or explore Madison at your own pace.</p>
+      <p class="lede">Explore downtown Madison on foot, by car, from the air, or aboard Metro Rapid.</p>
       <div class="start-actions">
-        <a id="story-start" class="primary" href="?story=1">Start the story</a>
+        <button id="walk" type="button" class="primary" disabled>Explore on foot</button>
         <button id="fly" type="button" class="glass secondary" disabled>Take flight</button>
-        <button id="walk" type="button" class="glass secondary" disabled>Explore on foot</button>
         <button id="drive" type="button" class="glass secondary" disabled>Take a drive</button>
         <button id="ride-start" type="button" class="glass secondary" disabled>Ride Metro Rapid</button>
         <a id="market-start" class="glass secondary" href="?market=1">Saturday Market</a>
         <a class="glass secondary" href="?watch=state">Watch city life</a>
-        <a id="story-exit" class="glass secondary" href="?" hidden>Free roam</a>
       </div>
       <div id="loading">
         <div class="loading-heading"><span id="loading-status" role="status">Reading the map…</span><span id="loading-percent" aria-hidden="true">0%</span></div>
@@ -439,12 +382,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <div id="mode-label" class="eyebrow"><span></span> WALKING</div>
         <h2 id="place-name">Capitol Square</h2>
         <div id="location-name"></div>
-        <p id="story-balance" class="story-balance" aria-label="Cash" hidden>$0</p>
       </div>
-      <section id="story-objective" class="story-objective glass" aria-label="Tracked objective" hidden>
-        <div><p id="objective-title"></p><span id="objective-distance"></span></div>
-        <p id="objective-step"></p>
-      </section>
       <p id="gps-hint" class="gps-hint glass" hidden></p>
       <div class="reticle" aria-hidden="true"></div>
       <div id="speedometer" class="speedometer glass" hidden><strong id="speed">0</strong><span>MPH</span></div>
@@ -455,16 +393,9 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <button id="transit-action" type="button" class="glass" hidden><span id="transit-action-label"></span><kbd>E</kbd></button>
         <button id="transit-destinations" type="button" class="glass" aria-haspopup="dialog" hidden>Express</button>
       </section>
-      <section id="car-panel" class="transit-panel glass" aria-label="Your car" hidden>
-        <p>Your car</p><button id="car-action" class="glass" type="button"><span id="car-action-label">Get in</span> <kbd>E</kbd></button>
-      </section>
       <section id="market-panel" class="transit-panel glass" aria-label="Market stall" hidden>
         <div><p class="eyebrow">Market stall</p><p id="market-stall-name"></p></div>
         <button id="market-browse" class="glass" type="button">Browse <kbd>E</kbd></button>
-      </section>
-      <section id="encounter-panel" class="transit-panel glass" aria-label="Nearby interaction" hidden>
-        <p id="encounter-place"></p>
-        <button id="encounter-action" class="glass" type="button"><span id="encounter-label">Interact</span> <kbd>E</kbd></button>
       </section>
       <section id="city-panel" class="transit-panel glass" aria-label="Nearby city activity" hidden>
         <p id="city-place"></p><button id="city-action" class="glass" type="button"><span id="city-action-label"></span> <kbd>E</kbd></button>
@@ -478,7 +409,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
       </div>
       <nav class="travel glass" aria-label="Travel mode">
         <button id="mode-walk" type="button" aria-pressed="true"><kbd>1</kbd> Walk</button>
-        <button id="mode-drive" type="button" aria-pressed="false"><kbd>2</kbd> <span id="drive-label">Drive</span></button>
+        <button id="mode-drive" type="button" aria-pressed="false"><kbd>2</kbd> Drive</button>
         <button id="mode-fly" type="button" aria-pressed="false"><kbd>3</kbd> Fly</button>
       </nav>
       <div class="touch-controls" aria-label="Touch movement">
@@ -500,8 +431,8 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
           <div class="map-caption"><span><i></i> <span id="map-status">Capitol Square</span></span><button id="map-expand" type="button">Open map</button></div>
         </div>
         <div id="map-details" hidden>
-          <section class="map-route" aria-labelledby="map-destination"><p class="eyebrow">Navigation</p><h3 id="map-destination">No destination</h3><p id="map-directions">Choose a place or objective.</p>
-            <div class="map-actions"><button id="map-find-car" class="glass small" type="button" hidden>Find my car</button><button id="map-clear" class="glass small" type="button" hidden>Clear waypoint</button></div>
+          <section class="map-route" aria-labelledby="map-destination"><p class="eyebrow">Navigation</p><h3 id="map-destination">No destination</h3><p id="map-directions">Choose a city activity to get directions.</p>
+            <div class="map-actions"><button id="map-clear" class="glass small" type="button" hidden>Clear waypoint</button></div>
           </section>
           <section id="map-traffic" hidden>
             <p class="eyebrow">Tracked car</p><h3 id="map-traffic-destination"></h3><p id="map-traffic-status"></p>
@@ -509,11 +440,10 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
             <p id="map-traffic-eta" hidden></p>
             <div class="map-actions"><button id="map-traffic-clear" class="glass small" type="button">Stop tracking</button></div>
           </section>
-          <section id="map-objectives" hidden><h3>Objectives</h3><div id="map-objective-list" class="map-locations"></div></section>
           <details id="map-city"><summary>City activity</summary><div id="map-city-list" class="map-activity"></div></details>
           <section><h3>Places</h3><div id="landmarks" class="map-locations"></div></section>
           <details><summary>Metro Rapid stops</summary><div id="map-stops" class="map-locations"></div></details>
-          <p class="map-key"><i></i> You <i></i> Destination <i></i> Your car <i></i> Metro Rapid</p>
+          <p class="map-key"><i></i> You <i></i> Destination <i></i> Metro Rapid</p>
           <button id="map-home" type="button" class="glass small">Return to title</button>
         </div>
       </div>
@@ -551,7 +481,6 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <div><dt>Brake when driving</dt><dd>Space</dd></div>
         <div><dt>Walk / drive / fly</dt><dd>1 / 2 / 3</dd></div>
         <div><dt>Interact / board bus</dt><dd>E</dd></div>
-        <div id="story-help" hidden><dt>Journal / inventory</dt><dd>J / I</dd></div>
         <div><dt>City Watch</dt><dd>L</dd></div>
         <div><dt>Take off / land</dt><dd>F</dd></div>
         <div><dt>Hide or restore HUD</dt><dd>H</dd></div>
@@ -564,33 +493,8 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <button id="market-close" type="button" class="glass small" aria-label="Close stall" autofocus>×</button>
       </header>
       <ul id="market-items"></ul>
-      <p id="market-basket" aria-live="polite"></p>
     </dialog>
-    <dialog id="journal" class="journal" aria-labelledby="journal-title">
-      <header>
-        <div><p class="eyebrow">Chapter One · A Place of Your Own</p><h2 id="journal-title">Journal</h2></div>
-        <div class="journal-header-actions"><strong id="journal-balance">$0</strong><button id="journal-close" type="button" class="glass small" aria-label="Close journal" autofocus>×</button></div>
-      </header>
-      <nav id="journal-tabs" aria-label="Journal sections">
-        <button type="button" data-page="quests" aria-pressed="true">Quests</button>
-        <button type="button" data-page="jobs" aria-pressed="false">Jobs</button>
-        <button type="button" data-page="inventory" aria-pressed="false">Inventory</button>
-        <button type="button" data-page="properties" aria-pressed="false">Properties</button>
-        <button type="button" data-page="projects" aria-pressed="false">Projects</button>
-      </nav>
-      <p id="journal-complete" hidden>Chapter complete. You have a home on the isthmus.</p>
-      <p id="dispatch-status" class="save-status" hidden></p>
-      <ul id="journal-list" class="journal-list"></ul>
-      <p id="save-status" class="save-status"></p>
-    </dialog>
-    <dialog id="encounter" class="journal encounter" aria-labelledby="encounter-title">
-      <header>
-        <div><p id="encounter-address" class="eyebrow"></p><h2 id="encounter-title"></h2></div>
-        <button id="encounter-close" type="button" class="glass small" aria-label="Close interaction" autofocus>×</button>
-      </header>
-      <ul id="encounter-list" class="journal-list"></ul>
-    </dialog>
-    <dialog id="transit-dialog" class="journal encounter" aria-labelledby="transit-title">
+    <dialog id="transit-dialog" class="transit-dialog" aria-labelledby="transit-title">
       <header><div><p class="eyebrow">Metro Rapid · Route A</p><h2 id="transit-title"></h2></div><button id="transit-close" class="glass small" type="button" aria-label="Close transit menu" autofocus>×</button></header>
       <div id="transit-choices" class="transit-choices"></div>
     </dialog>
@@ -3401,7 +3305,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       shadows.setMatrixAt(shadowCount,shadow.matrix);
     }
 
-    function advance(time,player,parked) {
+    function advance(time,player) {
       const elapsed=lastTime===undefined?0:Math.min(.25,Math.max(0,time-lastTime));
       lastTime=time;
       simulatedTime+=elapsed;
@@ -3417,7 +3321,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         const {line,vehicles}=route;
         const obstacles=[];
         if(player && !(onPlatform && route.kind==='bus')) obstacles.push(line.project(player[0],player[1]));
-        if(parked) obstacles.push(line.project(parked.x,parked.z));
         const neighbors=route.plan?route.plan.lanes:trips.filter(pilot=>pilot.plan.lanes.includes(route));
         for(const neighbor of neighbors) for(const actor of neighbor.vehicles) {
           if(actor.departAt) continue;
@@ -3693,9 +3596,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         waiting:city?.status(platform.id) || 0};
     }
 
-    function crossingClear(a,b,playerCar,parked) {
+    function crossingClear(a,b,playerCar) {
       const occupied=(x,z,range)=>geo.segmentDistance(x,z,a.x,a.z,b.x,b.z)<range*range;
-      if(playerCar && occupied(playerCar[0],playerCar[1],3.65) || parked && occupied(parked.x,parked.z,3.05)) return false;
+      if(playerCar && occupied(playerCar[0],playerCar[1],3.65)) return false;
       if(!crossLanes.has(a)) {
         const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,radius=Math.hypot(b.x-a.x,b.z-a.z)*.53+3;
         crossLanes.set(a,routes.flatMap(route=>{
@@ -3735,7 +3638,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   function create(geo,layout,market,routes=[]) {
     const {data,streetCandidates,segmentDistance,ground,inBuilding,onWater,random}=geo;
-    const rng=random(81396),slots=[],parked=[],spatial=new Map(),districts=new Map();
+    const rng=random(81396),parked=[],spatial=new Map(),districts=new Map();
     const lanes=new Map();
     for(const route of routes) {
       for(const name of route.streetNames || (route.name?[route.name]:[])) {
@@ -3763,14 +3666,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           })) continue;
           const sx=dx*side,sz=dz*side;
           if([-2.24,2.24].some(d=>inBuilding(x+sx*d,z+sz*d,1.06) || onWater(x+sx*d,z+sz*d))) continue;
-          const slot={x,z,yaw:Math.atan2(sx,-sz),name,dx:sx,dz:sz,y:ground(x,z)};
-          slots.push(slot);
           const district=Math.floor(x/132)+','+Math.floor(z/132);
           const used=districts.get(district) || 0;
           if(used>=3 || rng()>(Math.hypot(x*.71,z*.65)<1100?.065:.028) ||
             parked.some(p=>Math.abs(p.x-x)<5.8 && Math.abs(p.z-z)<5.8 && Math.hypot(p.x-x,p.z-z)<5.8)) continue;
-          slot.occupied=true;
-          const car={...slot,style:Math.floor(rng()*8)};
+          const car={x,z,yaw:Math.atan2(sx,-sz),name,dx:sx,dz:sz,y:ground(x,z),style:Math.floor(rng()*8)};
           parked.push(car);
           districts.set(district,used+1);
           const id=key(x,z);
@@ -3786,18 +3686,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       }
       return false;
     }
-    function nearest(x,z,accept=()=>true) {
-      let best=null,distance=260;
-      for(const slot of slots) {
-        if(slot.occupied) continue;
-        const length=Math.hypot(x-slot.x,z-slot.z);
-        if(length>distance || length<4 || collision(slot.x,slot.z,1.9) || !accept(slot)) continue;
-        best=slot;
-        distance=length;
-      }
-      return best;
-    }
-    return {parked,nearest,collision};
+    return {parked,collision};
   }
 
   function overlaps(car,x,z,radius) {
@@ -3806,7 +3695,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     return across*across+along*along<radius*radius;
   }
 
-  window.MadisonParking={create,overlaps};
+  window.MadisonParking={create};
 })();
 
 </script>
@@ -4073,679 +3962,12 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 (() => {
   'use strict';
 
-  const contracts={
-    libraryKit:{
-      title:'Soundcheck Supplies', pickup:'books', drop:'libraryStage', item:'micKit', pay:18, activity:'library',
-      brief:'Carry a cable and spare batteries to the guitar set on Library Mall.',
-      rush:{activity:'library',size:5,note:'The Library Mall audience is growing.'}
-    },
-    statePrints:{
-      title:'Posters for State Street', pickup:'libraryStage', drop:'stateStage', item:'setPosters', pay:42, activity:'state',
-      brief:'Bring the weekend set posters east along State Street.',
-      rush:{activity:'state',size:5,note:'The State Street audience is growing.'}
-    },
-    squareSketch:{
-      title:'The Sketch Circle', pickup:'monona', drop:'squareStage', item:'sketchKit', pay:30, activity:'square',
-      brief:'Drop off pencils and spare sketchbooks at the Capitol Square gathering.',
-      rush:{activity:'square',size:4,note:'The sketch circle has more people than supplies.'}
-    },
-    breeseCrew:{
-      title:'Welcome Crew', pickup:'capitol', drop:'field', item:'meetupKit', pay:68, activity:'paterson',
-      brief:'Take a box of name tags and neighborhood maps to the Breese Stevens meetup.',
-      rush:{station:'paterson',size:6,note:'Riders are lining up at Paterson.'}
-    },
-    blairSurvey:{
-      title:'On the A to Blair', pickup:'cheese', drop:'blairCrossing', item:'accessSurvey', pay:52, unlock:2, arrival:'blair',
-      brief:'Ride Route A to Blair and meet the survey crew at the crossing. Earn $12 extra for staying aboard through the ride.',
-      rush:{station:'blair',size:4,note:'Blair has a busy platform to survey.'}
-    }
-  };
-  const payout={rush:14,workshop:12,ride:12};
-  const projects={
-    noticeboard:{
-      title:'Library Mall noticeboard',site:'libraryStage',price:65,shift:'libraryKit',
-      activity:'library',interval:44,recruit:true,
-      brief:'The Library Mall set starts more often and draws passersby from farther away.'
-    },
-    openMic:{
-      title:'State Street open mic',site:'stateStage',price:95,shift:'statePrints',
-      activity:'state',duration:22,capacity:15,
-      brief:'Give State Street sets a longer slot and room for more listeners. Some of that larger crowd will head to Route A.'
-    },
-    blairSignal:{
-      title:'Blair crossing fund',site:'blairCrossing',price:110,shift:'blairSurvey',
-      crossing:'blair',
-      brief:'Shorten the time between eligible walk phases when riders are waiting at Blair.'
-    }
-  };
-
-  function quote(contract,readCity,hasWorkshop) {
-    const {rush}=contract;
-    const demand=readCity(rush);
-    const busy=demand>=rush.size;
-    return {busy,pay:contract.pay+(busy?payout.rush:0)+(hasWorkshop?payout.workshop:0),note:busy?rush.note:''};
-  }
-
-  window.MadisonDispatch={contracts,projects,payout,quote};
-})();
-
-</script>
-  <script>
-(() => {
-  'use strict';
-
-  const {contracts,projects,payout,quote}=MadisonDispatch;
-  const sites={
-    books:{name:'University Book Store',address:'711 State Street',x:-1130.5,z:-19.6,yaw:3.12,reach:5.2},
-    union:{name:'Memorial Union Terrace',address:'Lake Mendota',x:-1249,z:-230,yaw:-.13,reach:7},
-    cheese:{name:'Fromagination',address:'12 South Carroll Street',x:-65.1,z:132.9,yaw:-2.34,reach:4.5},
-    monona:{name:'Monona Terrace',address:'East Wilson Street approach',x:238,z:229,yaw:2.35,reach:7},
-    capitol:{name:'Capitol Square',address:'State Street approach',x:-151,z:-4,yaw:1.57,reach:8},
-    park:{name:'James Madison Park',address:'East Gorham Street',x:135,z:-777,yaw:-.65,reach:8},
-    field:{name:'Breese Stevens Field',address:'North Paterson Street',x:839,z:-886,yaw:.73,reach:8},
-    studio:{name:'Bassett Studio',address:'West Dayton Street · fictional property',x:-557,z:262,yaw:-.56,reach:5},
-    workshop:{name:'East Wash Workshop',address:'Livingston Street · fictional property',x:716,z:-733,yaw:-.57,reach:5},
-    libraryStage:{name:'Library Mall guitar set',address:'West end of State Street',x:-1144,z:-32,yaw:2.05,reach:6},
-    stateStage:{name:'State Street sidewalk set',address:'400 block of State Street',x:-443,z:-5.9,yaw:1.57,reach:6},
-    squareStage:{name:'Capitol Square sketch circle',address:'South side of Capitol Square',x:33,z:115,yaw:2.7,reach:6},
-    blairCrossing:{name:'Blair crossing',address:'East Washington Avenue',x:439.96,z:-408.13,yaw:2.35,reach:6}
-  };
-  const arrival={...sites.books,x:-1120,z:-27.8,yaw:-2.47};
-  const items={
-    guides:['Neighborhood guides','A carton of printed guides for the Terrace welcome table.'],
-    samples:['Tasting box','A boxed Wisconsin cheese tasting for the Monona Terrace gathering.'],
-    film:['Disposable camera','A loaner camera for the postcard project.'],
-    postcards:['Isthmus postcard set','Your views of Lake Mendota, the Capitol and Lake Monona.'],
-    notes:['Tasting notes','A handwritten introduction to Wisconsin cheese.'],
-    pairing:['Picnic recipe card','A small keepsake from the Terrace table.'],
-    books:['Library donation box','A donation for the community book table at James Madison Park.'],
-    cooler:['Insulated cheese crate','A catering drop for the crew at Breese Stevens Field.'],
-    tickets:['Route A field card','Collect a ride stamp by boarding and stepping off at a different stop.'],
-    stamp:['Metro Rapid ride stamp','Proof you rode between two stops. Express rides count.'],
-    blueprint:['Community-room plan','A marked-up plan for the neighborhood open house.'],
-    banner:['Open house banner','A hand-painted banner to bring back to Bassett Studio.'],
-    eventPass:['Neighborhood open house pass','A keepsake from the first open house you helped organize.'],
-    chairs:['Folding-chair bundle','A delivery for the community table on Lake Monona.'],
-    studioKey:['Bassett Studio key','Your home base on West Dayton Street.'],
-    shopKey:['Workshop key','The keys to your East Wash Workshop.'],
-    micKit:['Soundcheck kit','A spare cable and batteries for the Library Mall guitarist.'],
-    setPosters:['Weekend set posters','A roll of posters for the State Street guitar set.'],
-    sketchKit:['Sketch kit','Sketchbooks and pencils for the Capitol Square group.'],
-    meetupKit:['Welcome kit','Name tags and neighborhood maps for the Breese Stevens meetup.'],
-    accessSurvey:['Route A access survey','The survey crew is waiting by the Blair crossing.'],
-    fieldBook:['City Pulse notebook','Pages for two firsthand observations on the isthmus.'],
-    fieldReport:['City Pulse field notes','Your notes on the State Street crowd and the Blair walk phase.']
-  };
-  const quests={
-    first:{kind:'Main',title:'A First Shift',brief:'Help put together a lakeside welcome table.',steps:[
-      {site:'books',objective:'Meet the volunteer at the University Book Store',label:'Pick up the neighborhood guides',detail:'Mara has a carton of guides headed to the Terrace welcome table.',give:'guides'},
-      {site:'union',objective:'Bring the guides to Memorial Union Terrace',label:'Drop off the guides',detail:'Mara’s friend Jules is setting up near the lake.',take:'guides',pay:45}
-    ]},
-    across:{kind:'Main',title:'Across the Isthmus',requires:'first',brief:'Help stock a community gathering on the Monona side.',steps:[
-      {site:'cheese',objective:'Pick up the tasting at Fromagination',label:'Collect the tasting box',detail:'A tasting box is ready for the community gathering across the isthmus.',give:'samples'},
-      {site:'monona',objective:'Take the tasting box to Monona Terrace',label:'Deliver the tasting box',detail:'Meet the event volunteer at the East Wilson Street approach.',take:'samples',pay:70}
-    ]},
-    home:{kind:'Main',title:'A Place of Your Own',requires:'across',brief:'Finish a side quest or some shifts to put together $140 for a home base.',steps:[
-      {site:'studio',objective:'Buy Bassett Studio',property:'studio'}
-    ]},
-    views:{kind:'Side',title:'Three Good Views',requires:'first',brief:'Make a set of postcards from places the guides sent people to.',steps:[
-      {site:'union',objective:'Ask Jules about the postcard project',label:'Borrow a camera',detail:'Jules has a camera and a short list of views to capture.',give:'film'},
-      {site:'union',objective:'Photograph the Lake Mendota waterfront',label:'Take the Lake Mendota photo',detail:'Frame the boats and the shoreline from the Terrace.',photo:true},
-      {site:'capitol',objective:'Photograph the Capitol from the end of State Street',label:'Take the Capitol photo',detail:'Use the view up the Capitol steps.',photo:true},
-      {site:'monona',objective:'Photograph Monona Terrace',label:'Take the Monona Terrace photo',detail:'Finish the set with the curve of the convention center.',photo:true,take:'film',give:'postcards',pay:55}
-    ]},
-    picnic:{kind:'Side',title:'The Picnic List',requires:'across',brief:'Put together a Wisconsin picnic card for the welcome table.',steps:[
-      {site:'cheese',objective:'Ask about the picnic list at Fromagination',label:'Collect the tasting notes',detail:'Pick up a few ideas for a simple cheese picnic.',give:'notes'},
-      {site:'union',objective:'Share the tasting notes with Jules',label:'Put together the picnic card',detail:'Jules adds the finishing touches to the picnic list.',take:'notes',give:'pairing',pay:50}
-    ]},
-    line:{kind:'Side',title:'Take the A',requires:'first',brief:'Try Metro Rapid, then compare notes with the crew at Breese Stevens Field.',steps:[
-      {site:'union',objective:'Pick up the Route A field card at the Terrace',label:'Pick up the Route A field card',detail:'Jules wants you to learn which stops are useful for a visitor coming across town.',give:'tickets'},
-      {site:'field',objective:'Bring your stamped card to Breese Stevens Field',label:'Turn in the ride survey',detail:'Tell the crew which stop you used and how far you walked.',take:'tickets',consume:'stamp',pay:68}
-    ]},
-    pulse:{kind:'Side',title:'City Pulse',requires:'first',brief:'See for yourself how people change the pace of the city.',steps:[
-      {site:'capitol',objective:'Meet the field reporter at Capitol Square',label:'Pick up the City Pulse notebook',
-        detail:'Iris is collecting firsthand notes about the things that make people stop, stick around, or move on.',give:'fieldBook'},
-      {site:'stateStage',objective:'Find four or more listeners at the State Street set',label:'Record the crowd',
-        detail:'Make a note of how a few listeners can become a crowd.',observe:{activity:'state',size:4,
-          waiting:'Record this once at least four listeners have gathered. You can start a set when it is nearly due.'}},
-      {site:'blairCrossing',objective:'Observe a walk phase at Blair',label:'Record the walk phase',
-        detail:'Write down what happens to traffic during the walk phase.',observe:{crossing:'blair',size:1,
-          waiting:'Wait for the walk signal to turn on. You can call it here yourself.'}},
-      {site:'field',objective:'Compare your notes at Breese Stevens Field',label:'File your City Pulse report',
-        detail:'Iris wants to know what connected the two observations.',take:'fieldBook',give:'fieldReport',pay:92}
-    ]},
-    openHouse:{kind:'Main',title:'Open House',requires:'home',brief:'Put your new place on the neighborhood’s open-house list.',steps:[
-      {site:'studio',objective:'Meet the organizer at Bassett Studio',label:'Pick up the room plan',detail:'A neighbor wants to use the studio for a small book swap.',give:'blueprint'},
-      {site:'field',objective:'Bring the room plan to Breese Stevens Field',label:'Trade the plan for the banner',detail:'The crew has made a banner sized for your place.',take:'blueprint',give:'banner'},
-      {site:'studio',objective:'Bring your banner back to Bassett Studio',label:'Hang up the banner',detail:'Your neighbors have a place to meet and trade books.',take:'banner',give:'eventPass',pay:110}
-    ]}
-  };
-  const jobs={
-    bookRun:{title:'Little Library Run',site:'books',destination:'park',item:'books',pay:32,
-      brief:'Carry a donation box from the book store to the community table at James Madison Park.'},
-    cheeseRun:{title:'Match Day Catering',site:'cheese',destination:'field',item:'cooler',pay:46,
-      brief:'Bring an insulated delivery to the crew at Breese Stevens Field.'},
-    chairRun:{title:'Folding Chairs',site:'studio',destination:'monona',item:'chairs',pay:38,requires:'home',
-      brief:'Help set up a neighborhood event by bringing spare chairs to Monona Terrace.'}
-  };
-  const properties={
-    studio:{price:140,key:'studioKey',requires:'across',brief:'A small home base with a bed and a return point.'},
-    workshop:{price:265,key:'shopKey',requires:'home',brief:'A second return point. Owning it adds $12 to every delivery job.'}
-  };
-  const terraceSeat={x:-1249.4,z:-236.5,yaw:-.20};
-  const contacts=[[-1127.4,-18.1,0,-1],[-1251.3,-227.5,0,-1],[-63.6,135.3,.72,-.69],
-    [235.8,231.6,0,-1],[132.8,-774.4,0,-1],[836.8,-883.4,.2,-1]];
-  const saveKey='isthmus-campaign-v1';
-  const count=(n,max=999999)=>Number.isFinite(n)?Math.min(max,Math.max(0,Math.floor(n))):0;
-  const money=n=>'$'+n.toLocaleString('en-US');
-  const jpeg=value=>typeof value==='string' && value.length<85000 && /^data:image\/jpeg;base64,[a-z0-9+/]+=*$/i.test(value);
-
-  function open(storage) {
-    let canSave=Boolean(storage),readCity=()=>0;
-    function read() {
-      try { return JSON.parse(storage?.getItem(saveKey)) || {}; }
-      catch { return {}; }
-    }
-    function normalize(raw) {
-      const state={cash:count(raw.cash),steps:{},pack:{},photos:{},owned:{},runs:{},dispatchRuns:{},funded:{},
-        dispatch:null,job:null,tracked:null,last:'books'};
-      for(const [id,quest] of Object.entries(quests)) state.steps[id]=count(raw.steps?.[id],quest.steps.length);
-      for(const id of Object.keys(items)) if(count(raw.pack?.[id],99)) state.pack[id]=count(raw.pack[id],99);
-      for(const id of Object.keys(properties)) if(raw.owned?.[id]===true) state.owned[id]=true;
-      for(const id of Object.keys(jobs)) state.runs[id]=count(raw.runs?.[id]);
-      for(const id of Object.keys(contracts)) state.dispatchRuns[id]=count(raw.dispatchRuns?.[id]);
-      for(const id of Object.keys(projects)) if(raw.funded?.[id]===true) state.funded[id]=true;
-      for(const {site,photo} of quests.views.steps) if(photo && jpeg(raw.photos?.[site])) state.photos[site]=raw.photos[site];
-      if(Object.hasOwn(jobs,raw.job)) state.job=raw.job;
-      const saved=raw.dispatch,contract=saved && Object.hasOwn(contracts,saved.id)?contracts[saved.id]:null;
-      if(contract && !state.job) {
-        state.dispatch={id:saved.id,reward:contract.pay+(saved.rush===true?payout.rush:0)+(saved.workshop===true?payout.workshop:0),
-          rush:saved.rush===true,workshop:saved.workshop===true,
-          ride:contract.arrival && ['express','regular'].includes(saved.ride)?saved.ride:null};
-      }
-      for(const [id,entry] of Object.entries(contracts)) {
-        if(state.dispatch?.id===id) state.pack[entry.item]=1;
-        else delete state.pack[entry.item];
-      }
-      if(typeof raw.tracked==='string') state.tracked=raw.tracked;
-      if(Object.hasOwn(sites,raw.last)) state.last=raw.last;
-      return state;
-    }
-    let state=normalize(read());
-    function sync() { if(canSave) state=normalize(read()); }
-    function commit(next) {
-      state=next;
-      try { storage?.setItem(saveKey,JSON.stringify(state)); }
-      catch { canSave=false; }
-    }
-    const done=(id,s=state)=>s.steps[id]===quests[id].steps.length;
-    const unlocked=(entry,s=state)=>!entry.requires || done(entry.requires,s);
-    const main=()=>Object.keys(quests).find(id=>quests[id].kind==='Main'&&!done(id));
-    const payFor=job=>job.pay+(state.owned.workshop?12:0);
-    const quoteFor=contract=>quote(contract,readCity,state.owned.workshop);
-    const dispatchCount=()=>Object.values(state.dispatchRuns).reduce((sum,n)=>sum+n,0);
-    const hasShift=()=>Boolean(state.job || state.dispatch);
-    const dispatchPay=shift=>shift.reward+(shift.ride==='regular'?payout.ride:0);
-
-    function entries() {
-      const rows={quests:[],jobs:[],properties:[],projects:[]};
-      for(const [id,quest] of Object.entries(quests)) {
-        const step=quest.steps[state.steps[id]],available=Boolean(step)&&unlocked(quest);
-        const needsRide=available && step.consume==='stamp' && !state.pack.stamp;
-        const target=needsRide?null:available?step.site:null;
-        let objective=available?step.objective:done(id)?'Completed':'Unlocks after '+quests[quest.requires].title;
-        if(needsRide) objective='Ride Route A and get off at another stop';
-        if(available && step.property && state.cash<properties[step.property].price) {
-          objective+=' · '+money(properties[step.property].price-state.cash)+' still needed';
-        }
-        rows.quests.push({key:'q:'+id,title:quest.title,kind:quest.kind,brief:quest.brief,objective,target,available,needsRide,
-          status:done(id)?'Complete':available?`${state.steps[id]+1} / ${quest.steps.length}`:'Locked'});
-      }
-      for(const [id,job] of Object.entries(jobs)) {
-        const active=state.job===id,available=unlocked(job);
-        rows.jobs.push({key:'j:'+id,title:job.title,kind:'Odd job',brief:job.brief,active,
-          objective:active?'Deliver to '+sites[job.destination].name:available?'Pick up at '+sites[job.site].name:'Unlocks after '+quests[job.requires].title,
-          target:active?job.destination:available?job.site:null,status:active?'On shift':available?money(payFor(job))+' per run':'Locked',runs:state.runs[id]});
-      }
-      const tier=dispatchCount();
-      for(const [id,contract] of Object.entries(contracts)) {
-        const active=state.dispatch?.id===id,available=active || tier>=(contract.unlock || 0);
-        const needsRide=active && contract.arrival && !state.dispatch.ride;
-        const offer=available && !active?quoteFor(contract):null;
-        const objective=needsRide?'Ride Route A to Blair':active?'Deliver to '+sites[contract.drop].name:
-          available?'Pick up at '+sites[contract.pickup].name:'Complete '+contract.unlock+' City Dispatch shifts to unlock';
-        rows.jobs.push({key:'d:'+id,title:contract.title,kind:'City Dispatch',brief:contract.brief,objective,active,
-          target:needsRide?null:active?contract.drop:available?contract.pickup:null,needsRide,arrival:contract.arrival,
-          status:active?money(dispatchPay(state.dispatch))+' on delivery':offer?money(offer.pay)+(offer.busy?' · rush':''):'Locked',
-          runs:state.dispatchRuns[id],demand:offer?.note});
-      }
-      rows.jobs.sort((a,b)=>Number(b.active)-Number(a.active) || Number(b.kind==='City Dispatch')-Number(a.kind==='City Dispatch'));
-      for(const [id,property] of Object.entries(properties)) {
-        const owned=Boolean(state.owned[id]),available=unlocked(property);
-        rows.properties.push({key:'p:'+id,title:sites[id].name,kind:'Property',brief:property.brief,owned,
-          objective:owned?sites[id].address:available?'Visit the property to buy it':'Unlocks after '+quests[property.requires].title,
-          status:owned?'Owned':available?money(property.price):'Locked',target:available?id:null});
-      }
-      for(const [id,project] of Object.entries(projects)) {
-        const funded=Boolean(state.funded[id]),available=funded || Boolean(state.dispatchRuns[project.shift]);
-        rows.projects.push({key:'c:'+id,id,title:project.title,kind:'Community project',brief:project.brief,funded,
-          objective:funded?'Active at '+sites[project.site].name:available?'Fund at '+sites[project.site].name:
-            'Complete '+contracts[project.shift].title+' to unlock',
-          status:funded?'Funded':available?money(project.price):'Locked',target:available?project.site:null});
-      }
-      return rows;
-    }
-
-    function view() {
-      const list=entries(),all=Object.values(list).flat();
-      const tracked=all.find(row=>row.key===state.tracked && (row.target || row.needsRide))
-        || list.quests.find(row=>row.key==='q:'+main() && row.target)
-        || list.jobs.find(row=>row.active) || null;
-      return {...list,tracked,cash:state.cash,job:state.job,last:state.last,canSave,dispatchCount:dispatchCount(),hasSave:state.last!=='books'||
-        Object.values(state.steps).some(Boolean)||hasShift()||dispatchCount()>0||Object.values(state.runs).some(Boolean),chapterComplete:done('home'),
-        photos:Object.entries(state.photos).map(([site,src])=>({src,name:sites[site].name})),
-        pack:Object.entries(state.pack).map(([id,quantity])=>({id,quantity,name:items[id][0],detail:items[id][1]}))};
-    }
-
-    function actionsAt(site) {
-      const actions=[];
-      for(const [id,quest] of Object.entries(quests)) {
-        const index=state.steps[id],step=quest.steps[index];
-        if(step?.site!==site || !step.label || !unlocked(quest)) continue;
-        actions.push({id:`q:${id}:${index}`,title:step.label,detail:step.detail,kind:quest.kind,photo:step.photo});
-        if(step.consume && !state.pack[step.consume]) {
-          Object.assign(actions.at(-1),{detail:'First ride Route A and get off at a different stop.',disabled:true});
-        }
-        if(step.observe) {
-          const ready=readCity(step.observe)>=step.observe.size;
-          Object.assign(actions.at(-1),{live:true,detail:ready?step.detail:step.observe.waiting,disabled:!ready});
-        }
-      }
-      for(const [id,job] of Object.entries(jobs)) {
-        if(state.job===id && site===job.destination) actions.push({id:`j:${id}:deliver`,title:'Complete '+job.title,
-          detail:'Hand over your delivery and earn '+money(payFor(job))+'.',kind:'Odd job'});
-        else if(site===job.site && !hasShift() && unlocked(job)) actions.push({id:`j:${id}:accept`,title:'Take '+job.title,
-          detail:job.brief+' Earn '+money(payFor(job))+'.',kind:'Odd job'});
-      }
-      for(const [id,contract] of Object.entries(contracts)) {
-        const shift=state.dispatch?.id===id?state.dispatch:null;
-        if(shift && site===contract.drop) {
-          const needed=Boolean(contract.arrival && !shift.ride);
-          actions.push({id:`d:${id}:deliver`,title:'Complete '+contract.title,kind:'City Dispatch',disabled:needed,
-            detail:needed?'Ride Route A here from another stop first.':'Finish the shift and earn '+money(dispatchPay(shift))+'.'});
-        } else if(site===contract.pickup && !hasShift() && dispatchCount()>=(contract.unlock || 0)) {
-          const offer=quoteFor(contract);
-          actions.push({id:`d:${id}:accept`,title:'Take '+contract.title+' · '+money(offer.pay),kind:'City Dispatch',
-            detail:[contract.brief,offer.note].filter(Boolean).join(' '),rush:offer.busy});
-        }
-      }
-      for(const [id,project] of Object.entries(projects)) {
-        if(site!==project.site || state.funded[id] || !state.dispatchRuns[project.shift]) continue;
-        const short=project.price-state.cash;
-        actions.push({id:`c:${id}:fund`,title:'Fund '+project.title+' · '+money(project.price),kind:'Community project',
-          detail:project.brief+(short>0?' '+money(short)+' still needed.':''),disabled:short>0});
-      }
-      const property=properties[site];
-      if(property && unlocked(property)) {
-        if(state.owned[site]) actions.push({id:`p:${site}:rest`,title:'Rest until golden hour',detail:'Set your return point here and advance the light.',kind:'Property'});
-        else actions.push({id:`p:${site}:buy`,title:'Buy '+sites[site].name+' · '+money(property.price),
-          detail:state.cash>=property.price?property.brief:money(property.price-state.cash)+' still needed. Try the job board in your journal.',
-          kind:'Property',disabled:state.cash<property.price});
-      }
-      if(site==='union') actions.push({id:'seat:union:sit',title:'Sit in a Terrace chair',
-        detail:'Take a moment to watch the boats on Lake Mendota.',kind:'Terrace'});
-      return actions;
-    }
-
-    function nearby(x,z) {
-      let nearest=null,distance=Infinity;
-      for(const [id,site] of Object.entries(sites)) {
-        const d=Math.hypot(site.x-x,site.z-z);
-        if(d>site.reach || d>=distance || !actionsAt(id).length) continue;
-        nearest=id;
-        distance=d;
-      }
-      return nearest;
-    }
-
-    function perform(site,action,photo,presentedRush) {
-      sync();
-      const choice=actionsAt(site).find(entry=>entry.id===action && !entry.disabled);
-      if(!choice) return null;
-      const [kind,id,verb]=choice.id.split(':');
-      if(kind==='seat') return {seat:terraceSeat,message:'Press E to stand up'};
-      const next={...state,steps:{...state.steps},pack:{...state.pack},owned:{...state.owned},runs:{...state.runs},last:site};
-      let award=0,message,rest=false,repark=false,cityActivity,dispatchReport,cityProject;
-      function put(item) { if(item) next.pack[item]=(next.pack[item] || 0)+1; }
-      function take(item) {
-        if(!item) return true;
-        if(!next.pack[item]) return false;
-        if(--next.pack[item]===0) delete next.pack[item];
-        return true;
-      }
-      if(kind==='q') {
-        const quest=quests[id],step=quest.steps[Number(verb)];
-        if(!take(step.take) || !take(step.consume)) return null;
-        put(step.give);
-        if(step.photo && jpeg(photo)) next.photos={...next.photos,[site]:photo};
-        next.steps[id]++;
-        repark=Number(verb)===0 || done(id,next);
-        award=step.pay || 0;
-        if(quest.kind==='Side') next.tracked=done(id,next)?null:'q:'+id;
-        else if(state.tracked==='q:'+id && done(id,next)) next.tracked=null;
-        message=done(id,next)?quest.title+' complete':step.label.replace(/^Pick up /,'Picked up ');
-      } else if(kind==='j') {
-        repark=true;
-        const job=jobs[id];
-        if(verb==='accept') {
-          put(job.item);
-          next.job=id;
-          next.tracked='j:'+id;
-          message='Shift started · '+job.title;
-        } else {
-          if(!take(job.item)) return null;
-          next.job=null;
-          next.runs[id]++;
-          next.tracked=state.tracked==='j:'+id?null:state.tracked;
-          award=payFor(job);
-          message='Delivery complete';
-        }
-      } else if(kind==='d') {
-        const contract=contracts[id];
-        repark=true;
-        if(verb==='accept') {
-          const rush=typeof presentedRush==='boolean'?presentedRush:choice.rush;
-          const workshop=Boolean(state.owned.workshop);
-          put(contract.item);
-          next.dispatch={id,rush,workshop,reward:contract.pay+(rush?payout.rush:0)+(workshop?payout.workshop:0),ride:null};
-          next.tracked='d:'+id;
-          message='Dispatch accepted · '+contract.title;
-        } else {
-          if(!take(contract.item)) return null;
-          award=dispatchPay(state.dispatch);
-          next.dispatch=null;
-          next.dispatchRuns={...state.dispatchRuns,[id]:state.dispatchRuns[id]+1};
-          next.tracked=state.tracked==='d:'+id?null:state.tracked;
-          cityActivity=contract.activity;
-          dispatchReport=contract.arrival;
-          message='City Dispatch complete';
-        }
-      } else if(kind==='c') {
-        const project=projects[id];
-        next.cash-=project.price;
-        next.funded={...next.funded,[id]:true};
-        if(next.tracked==='c:'+id) next.tracked=null;
-        cityProject=id;
-        message=project.title+' funded';
-      } else if(verb==='buy') {
-        const property=properties[id];
-        next.cash-=property.price;
-        next.owned[id]=true;
-        if(next.tracked==='p:'+id) next.tracked=null;
-        put(property.key);
-        const firstHome=id==='studio'&&!done('home');
-        if(firstHome) {next.steps.home=quests.home.steps.length;repark=true;}
-        message=firstHome?'You have a home on the isthmus · Chapter complete':sites[id].name+' purchased';
-      } else {
-        message='Rested at '+sites[id].name;
-        rest=true;
-      }
-      next.cash=count(next.cash+award);
-      commit(next);
-      return {message:message+(award?' · +'+money(award):''),rest,repark,cityActivity,dispatchReport,cityProject};
-    }
-
-    function track(key) {
-      sync();
-      if(!Object.values(entries()).flat().some(entry=>entry.key===key && (entry.target || entry.needsRide))) return false;
-      if(key!==state.tracked) commit({...state,tracked:key});
-      return true;
-    }
-
-    function abandonJob() {
-      sync();
-      if(!hasShift()) return false;
-      const pack={...state.pack};
-      const id=state.dispatch?.id || state.job,key=state.dispatch?'d:'+id:'j:'+id;
-      delete pack[(state.dispatch?contracts:jobs)[id].item];
-      commit({...state,pack,tracked:state.tracked===key?null:state.tracked,job:null,dispatch:null});
-      return true;
-    }
-
-    function returnHome(site) {
-      sync();
-      if(!state.owned[site]) return false;
-      if(state.last!==site) commit({...state,last:site});
-      return true;
-    }
-
-    function recordTransit(origin,arrival,express=false) {
-      sync();
-      if(!origin || origin===arrival) return {stamp:false,survey:false};
-      const stamp=state.steps.line===1 && !state.pack.stamp;
-      const shift=state.dispatch;
-      const survey=Boolean(shift && contracts[shift.id].arrival===arrival && (shift.ride===null || shift.ride==='express' && !express));
-      if(stamp || survey) commit({...state,pack:stamp?{...state.pack,stamp:1}:state.pack,
-        dispatch:survey?{...shift,ride:express?'express':'regular'}:shift});
-      return {stamp,survey};
-    }
-
-    return {view,actionsAt,nearby,perform,track,sync,abandonJob,returnHome,recordTransit,setCityReader:reader=>{readCity=reader;}};
-  }
-
-  window.MadisonCampaign={sites,arrival,open,money,saveKey,terraceSeat,contacts};
-})();
-
-</script>
-  <script>
-(() => {
-  'use strict';
-
-  const {sites,money,saveKey}=MadisonCampaign;
-  const $=id=>document.getElementById(id);
-
-  function create(model,{nearby,pause,onAction,onReturn,canReturn,onTrack,capture,localAction,onRestore}) {
-    const journal=$('journal'),encounter=$('encounter');
-    const tabs=[...$('journal-tabs').querySelectorAll('button')];
-    let page='quests',snapshot=model.view();
-    function text(tag,content,className) {
-      const node=document.createElement(tag);
-      node.textContent=content;
-      if(className) node.className=className;
-      return node;
-    }
-    function set(id,value) {
-      const node=$(id);
-      if(node.textContent!==value) node.textContent=value;
-    }
-    function button(label,handler,disabled=false) {
-      const node=text('button',label,'glass small');
-      node.type='button';
-      node.disabled=disabled;
-      node.addEventListener('click',handler);
-      return node;
-    }
-    function refresh() {
-      snapshot=model.view();
-      set('story-balance',money(snapshot.cash));
-      set('story-start',snapshot.hasSave?'Continue story':'Start the story');
-      set('journal-balance',money(snapshot.cash));
-      set('save-status',snapshot.canSave?'Progress saves in this browser.':'Progress is available for this session.');
-    }
-    function renderJournal() {
-      const list=$('journal-list');
-      list.replaceChildren();
-      $('journal-complete').hidden=!snapshot.chapterComplete || page!=='quests';
-      $('dispatch-status').hidden=page!=='jobs';
-      const n=snapshot.dispatchCount;
-      if(page==='jobs') set('dispatch-status',n===1?'1 City Dispatch shift completed':n+' City Dispatch shifts completed');
-      for(const tab of tabs) tab.setAttribute('aria-pressed',String(tab.dataset.page===page));
-      if(page==='inventory') {
-        if(!snapshot.pack.length) list.append(text('li','Your bag is empty.','journal-empty'));
-        for(const item of snapshot.pack) {
-          const row=text('li','','journal-row'),details=text('div','');
-          details.append(text('h3',item.name),text('p',item.detail));
-          row.append(details,text('span','×'+item.quantity,'journal-status'));
-          list.append(row);
-        }
-        if(snapshot.photos.length) {
-          const row=text('li','','journal-photos');
-          row.append(text('h3','Postcard photos'));
-          const photos=text('div','','postcard-grid');
-          for(const photo of snapshot.photos) {
-            const figure=document.createElement('figure'),image=document.createElement('img');
-            image.src=photo.src;
-            image.alt=photo.name;
-            figure.append(image,text('figcaption',photo.name));
-            photos.append(figure);
-          }
-          row.append(photos);
-          list.append(row);
-        }
-        return;
-      }
-      for(const entry of snapshot[page]) {
-        const selected=snapshot.tracked?.key===entry.key;
-        const row=text('li','','journal-row'),details=text('div','');
-        if(selected) row.classList.add('tracked');
-        details.append(text('p',entry.kind,'eyebrow'),text('h3',entry.title),text('p',entry.brief),
-          text('p',entry.objective,'journal-goal'));
-        if(entry.demand) details.append(text('p',entry.demand,'journal-runs'));
-        if(entry.runs) details.append(text('p',entry.runs+' completed','journal-runs'));
-        const aside=text('div','','journal-actions');
-        aside.append(text('span',entry.status,'journal-status'));
-        if(entry.owned) {
-          aside.append(button('Return here',()=>{
-            if(!model.returnHome(entry.target)) return;
-            journal.close();
-            refresh();
-            onReturn(sites[entry.target]);
-          },!canReturn()));
-        } else if(entry.target || entry.needsRide) {
-          const track=button(selected?'Tracked':'Track',()=>{
-            if(track(entry.key)) {
-              onTrack();
-              journal.close();
-            }
-          },selected);
-          track.setAttribute('aria-label',(selected?'Tracking ':'Track ')+entry.title);
-          aside.append(track);
-        }
-        if(entry.active) aside.append(button('Cancel shift',()=>{
-          if(!model.abandonJob()) return;
-          refresh();
-          renderJournal();
-          onTrack();
-        }));
-        row.append(details,aside);
-        list.append(row);
-      }
-    }
-    function openJournal(section='quests') {
-      page=section;
-      pause();
-      model.sync();
-      refresh();
-      renderJournal();
-      if(!journal.open) journal.showModal();
-    }
-    function openEncounter() {
-      const id=nearby();
-      if(!id || encounter.open) return;
-      const site=sites[id],actions=model.actionsAt(id);
-      const activity=localAction();
-      if(activity) actions.push(activity);
-      if(!actions.length) return;
-      pause();
-      set('encounter-title',site.name);
-      set('encounter-address',site.address);
-      const list=$('encounter-list');
-      list.replaceChildren();
-      for(const choice of actions) {
-        const row=text('li','','encounter-row');
-        const description=text('p',choice.detail);
-        description.id='choice-'+choice.id.replaceAll(':','-');
-        const action=button(choice.title,()=>{
-          if(nearby()!==id) return;
-          if(choice.activate) {
-            encounter.close();
-            choice.activate();
-            return;
-          }
-          const result=model.perform(id,choice.id,choice.photo?capture():undefined,choice.rush);
-          if(choice.live && !result) return;
-          encounter.close();
-          refresh();
-          if(result) onAction(result,site);
-        },choice.disabled);
-        if(choice.live) action.id='action-'+choice.id.replaceAll(':','-');
-        action.setAttribute('aria-describedby',description.id);
-        row.append(text('p',choice.kind,'eyebrow'),action,description);
-        list.append(row);
-      }
-      encounter.showModal();
-    }
-    function update(x,z,playing,seated=false) {
-      const entry=playing?snapshot.tracked:null,site=entry && sites[entry.target],near=playing?nearby():null;
-      $('story-objective').hidden=!entry;
-      if(entry) {
-        set('objective-title',entry.title);
-        set('objective-step',entry.objective);
-        const distance=site?Math.hypot(site.x-x,site.z-z):null;
-        set('objective-distance',distance===null?'Route A':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m');
-      }
-      $('encounter-panel').hidden=!near && !seated;
-      if(near || seated) {
-        set('encounter-place',seated?'Terrace chair':sites[near].name);
-        set('encounter-label',seated?'Stand up':'Interact');
-      }
-      if(near && encounter.open) {
-        for(const choice of model.actionsAt(near).filter(row=>row.live)) {
-          const key=choice.id.replaceAll(':','-'),button=$('action-'+key);
-          if(!button) continue;
-          button.disabled=choice.disabled;
-          set('choice-'+key,choice.detail);
-        }
-      }
-    }
-    $('journal-toggle').addEventListener('click',()=>openJournal());
-    $('journal-close').addEventListener('click',()=>journal.close());
-    $('encounter-close').addEventListener('click',()=>encounter.close());
-    for(const tab of tabs) tab.addEventListener('click',()=>openJournal(tab.dataset.page));
-    window.addEventListener('storage',event=>{
-      if(event.key!==null && event.key!==saveKey) return;
-      model.sync();
-      refresh();
-      onRestore(snapshot);
-      if(journal.open) renderJournal();
-    });
-    refresh();
-    onRestore(snapshot);
-    function track(key) {
-      if(!model.track(key)) return false;
-      refresh();
-      return true;
-    }
-    return {openJournal,openEncounter,update,refresh,track,tracked:()=>snapshot.tracked,
-      objectives:()=>[...snapshot.quests,...snapshot.jobs.filter(job=>job.active)].filter(row=>row.target || row.needsRide),
-      closeJournal:()=>journal.close(),modalOpen:()=>journal.open||encounter.open,journalOpen:()=>journal.open,
-      target:()=>snapshot.tracked && sites[snapshot.tracked.target]};
-  }
-
-  window.MadisonCampaignUI={create};
-})();
-
-</script>
-  <script>
-(() => {
-  'use strict';
-
   const T=THREE;
 
   function create(scene,geo,interiors,evening) {
     const {box,cylinder,ground,batch,mergeLandmark,pavingMaterial}=geo;
     const root=new T.Group();
-    root.name='Campaign places';
+    root.name='Storefronts and Memorial Union Terrace';
     scene.add(root);
     const matte=color=>new T.MeshLambertMaterial({color});
     const brick=matte(0xb7aca0),charcoal=matte(0x282b2d),steel=matte(0x838c86);
@@ -4913,16 +4135,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     storefront({x:-68.15,z:135.8,heading:2.372,width:9.6,cheese:true,
       lettering:sign('fromagination','ARTISANAL CHEESES & PERFECT COMPANIONS','#263a47','#fbedd6',true,13.8)});
 
-    const {sites}=MadisonCampaign;
-    for(const [name,x,z,facing,width] of [['studio',-559.45,256.69,.836,1.48],['workshop',722.96,-740.6,2.377,2.45]]) {
-      const property=groupAt(x,z,facing);
-      box(property,width,2.32,.17,0,1.18,.11,wood);
-      box(property,width-.17,1.99,.05,0,1.16,.205,blue);
-      box(property,.07,.12,.06,width*.28,1.09,.26,cream);
-      box(property,width+.18,.14,.42,0,.09,.17,cream);
-      plane(property,width*1.55,.44,0,2.57,.20,sign(sites[name].name,'ISTHMUS PROPERTIES','#253c40','#ffe8b4'));
-    }
-
     const paving=batch(),stone=new T.Color(0xaea797);
     function terracePaved(x,z) { return x>-1262 && x<-1236 && z>-241 && z<-220; }
     for(let x=-1262;x<-1236;x+=2) for(let z=-241;z<-220;z+=3) {
@@ -4966,21 +4178,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         chair(x+Math.sin(angle)*.89,z+Math.cos(angle)*.89,angle+Math.PI,colors[(i+c)%3]);
       }
     }
-    const seat=MadisonCampaign.terraceSeat;
-    chair(seat.x,seat.z,Math.PI-seat.yaw,colors[1]);
+    chair(-1249.4,-236.5,Math.PI+.20,colors[1]);
     mergeLandmark(terraceSet);
-
-    const desks=new T.Group();
-    root.add(desks);
-    for(const [id,title] of [['union','WELCOME TABLE'],['monona','COMMUNITY TABLE'],['park','LITTLE LIBRARY'],['field','CREW CHECK-IN']]) {
-      const {x,z}=sites[id],desk=groupAt(x-2.2,z+1.65,.15);
-      const top=box(desk,1.43,.079,.68,0,.93,0,wood);
-      desks.attach(top);
-      for(const a of [-.62,.62]) for(const b of [-.25,.25]) desks.attach(box(desk,.072,.90,.072,a,.48,b,wood));
-      desks.attach(box(desk,.45,.19,.42,-.38,1.07,.08,cream));
-      plane(desk,1.27,.30,0,.70,.357,sign(title,'','#ece0bb','#273a3a'));
-    }
-    mergeLandmark(desks);
 
     const boats=[];
     const sail=matte(0xfff2d6);
@@ -5001,28 +4200,14 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       boats.push(boat);
     }
 
-    const marker=new T.Group();
-    const body=new T.Mesh(new T.OctahedronGeometry(.57),new T.MeshBasicMaterial({color:0xffcd7f}));
-    marker.add(body);
-    const footing=new T.Mesh(new T.RingGeometry(.75,.84,26).rotateX(-Math.PI/2),
-      new T.MeshBasicMaterial({color:0xffcd7f,side:T.DoubleSide}));
-    marker.add(footing);
-    root.add(marker);
-    marker.visible=false;
-    function target(site) {
-      marker.visible=Boolean(site);
-      if(site) marker.position.set(site.x,ground(site.x,site.z)+.3,site.z);
-    }
     function update(time) {
-      body.position.y=2.65+Math.sin(time*2.6)*.17;
-      body.rotation.y=time*.85;
       for(const [i,boat] of boats.entries()) {
         const phase=time*.009+i*2.099;
         boat.position.set(-1240+128*Math.cos(phase),3.4+Math.sin(time*1.8+i)*.075,-383+59*Math.sin(phase));
         boat.rotation.set(Math.sin(time*1.3+i)*.025,Math.atan2(-128*Math.sin(phase),59*Math.cos(phase)),Math.cos(time*1.5+i)*.09,'YXZ');
       }
     }
-    return {target,update,paved:terracePaved,light:evening=>{ warm.emissiveIntensity=.22+evening*.62; }};
+    return {update,paved:terracePaved,light:evening=>{ warm.emissiveIntensity=.22+evening*.62; }};
   }
 
   window.MadisonStorefronts={create};
@@ -5101,7 +4286,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     return tracks;
   }
 
-  function create(scene,geo,layout,market,contacts=[],city) {
+  function create(scene,geo,layout,market,city) {
     const shelters=layout.stops.filter(([name])=>name==='State Street').map(([,x,z,dx,dz])=>{
       const position=(px,pz)=>[(px-x)*dx+(pz-z)*dz,(px-x)*dz-(pz-z)*dx];
       return {
@@ -5141,7 +4326,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const along=(i+rng()*.62)*market.loop.length/132;
       person({along,market:true,lateral:(rng()-.5)*2.92,pause:rng()*120});
     }
-    for(const fixed of contacts) person({fixed});
     for(const lane of neighborhoodTracks(geo,layout)) {
       const s=lane.s+rng()*4;
       const signals=layout.signals.flatMap(signal=>{
@@ -5203,10 +4387,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           if(actor.phase==='idle' || actor.phase==='onboard') continue;
           ({x,z,dx,dz,lift}=actor);
           walker.progress=actor.moving?1:0;
-        } else if(walker.fixed) {
-          [x,z,dx,dz]=walker.fixed;
-          walker.progress=0;
-          lift=.19;
         } else if(walker.market) {
           const moving=(seconds+walker.pause)%29>2.8;
           walker.progress+=(Number(moving)-walker.progress)*Math.min(1,dt*4);
@@ -5769,7 +4949,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 (() => {
   'use strict';
 
-  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',parked:'#93c8ff',place:'#e9cfab',traffic:'#d8bdff'};
+  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',place:'#e9cfab',traffic:'#d8bdff'};
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
   function create(canvas,data,storage) {
@@ -5925,7 +5105,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity,trip,roadwork,congestion}=state;
+      const {player,target,route,points,buses,activity,trip,roadwork,congestion}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -5992,7 +5172,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         }
       }
       for(const [x,z,dx,dz,boarding] of buses) flag(x,z,'bus',boarding?'#b7f1db':colors.bus,false,Math.atan2(dx,-dz)+angle);
-      if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
       if(roadwork?.closed) flag(roadwork.x,roadwork.z,'goal','#ffab63');
       for(const [x,z] of congestion?.queue || []) flag(x,z,'place','#ffbf62');
@@ -6052,7 +5231,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   function create(geo,routes,market) {
     const rng=geo.random(66291),people=Array.from({length:size},(_,id)=>({id,phase:'idle'}));
     const coaches=routes.filter(route=>route.kind==='bus');
-    const platforms=new Map(),crossings=new Map(),projects=new Set(),log=[];
+    const platforms=new Map(),crossings=new Map(),log=[];
     let age=0,lastTime,second=0,revision=0,feedId=0;
     const metrics={turnedHeads:0,boarded:0,exited:0,walks:0,crossed:0,delays:0,encores:0,missed:0};
     const events=sites.map(site=>({...site,place:site.name,next:site.start,until:0,cast:null,slots:[]}));
@@ -6396,8 +5575,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         if(cross.inside===0 && age>=cross.holdUntil) {signal.cityHold=false;cross.last=age;revision++;}
         return;
       }
-      const interval=cross.funded || cross.priorityUntil>age?10:20;
-      if(!cross.waiting.length && !cross.requested || age-cross.last<interval) return;
+      if(!cross.waiting.length && !cross.requested || age-cross.last<20) return;
       const {signalPhase,yellow}=MadisonTraffic;
       if(signalPhase(signal,0,absolute)<yellow || signalPhase(signal,1,absolute)<yellow || !clear(center,outer)) return;
       const wave=cross.waiting.splice(0,8);
@@ -6439,9 +5617,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         if(!event.cast) {eventStart(event);continue;}
         if(age>=event.until) {afterShow(event);continue;}
         if(age<event.source || event.slots.filter(slot=>slot.person).length>=(event.capacity || 11)) continue;
-        const promoted=event.supportUntil>age;
-        const following=promoted || event.recruit || crowdAt(event)>=4;
-        event.source=age+(promoted?.75:following?1.8:4.7)+rng()*2.1;
+        const following=crowdAt(event)>=4;
+        event.source=age+(following?1.8:4.7)+rng()*2.1;
         const p=scatterPoint(event,following?7:4.7,following?16:8.5),person=free();
         if(!p || !person) continue;
         place(person,p);
@@ -6492,7 +5669,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
     function eventsView() {
       return events.map(event=>({id:event.id,name:event.title,place:event.place,active:Boolean(event.cast),listeners:crowdAt(event),
-        funded:event.funded,supplied:event.supportUntil>age,inTime:Math.ceil(Math.max(0,(event.cast?event.until:event.next)-age)),x:event.x,z:event.z,yaw:event.yaw,
+        inTime:Math.ceil(Math.max(0,(event.cast?event.until:event.next)-age)),x:event.x,z:event.z,yaw:event.yaw,
         watch:{name:event.place+' activity',x:event.x-9.4,z:event.z-2,yaw:1.78}}));
     }
 
@@ -6502,8 +5679,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
     function snapshot() {
       const activities=eventsView(),crosswalks=[...crossings.values()].map(cross=>({x:cross.x,z:cross.z,name:cross.name,id:cross.id,
-        active:Boolean(cross.signal.cityHold),waiting:cross.waiting.length,requested:cross.requested,
-        priority:cross.funded || cross.priorityUntil>age}));
+        active:Boolean(cross.signal.cityHold),waiting:cross.waiting.length,requested:cross.requested}));
       return {activities,crosswalks,version:revision,age,feed:log,stats:{...metrics},
         crowds:[...platforms.values()].filter(row=>row.queue.length>=4).map(row=>({x:row.x,z:row.z,count:row.queue.length}))};
     }
@@ -6515,48 +5691,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       return false;
     }
 
-    function support(id) {
-      const event=events.find(row=>row.id===id);
-      if(!event) return;
-      event.supportUntil=age+34;
-      if(event.cast) {
-        event.source=Math.min(event.source,age+.25);
-        event.until=Math.max(event.until,age+24);
-      } else event.next=Math.min(event.next,age+4);
-      announce('Dispatch','Fresh supplies at '+event.name+'. More people are heading over.',event);
-    }
-
-    function applySurvey(id) {
-      const cross=crossings.get(id);
-      if(!cross) return;
-      cross.priorityUntil=age+180;
-      announce('Dispatch','Walk signal requests at '+signalName(id)+' are getting priority after your Route A survey.',cross);
-    }
-
-    function fund(id,silent=false) {
-      const project=MadisonDispatch.projects[id];
-      if(!project || projects.has(id)) return;
-      const event=events.find(row=>row.id===project.activity),cross=crossings.get(project.crossing);
-      if(!event && !cross) return;
-      projects.add(id);
-      if(event) {
-        event.funded=true;
-        if(project.interval) {
-          event.period-=project.interval;
-          if(!event.cast) event.next=Math.max(age+4,event.next-project.interval);
-        }
-        if(project.duration) {
-          event.duration+=project.duration;
-          if(event.cast) event.until+=project.duration;
-        }
-        if(project.capacity) event.capacity=project.capacity;
-        if(project.recruit) event.recruit=true;
-      } else cross.funded=true;
-      if(silent) revision++;
-      else announce('Project',project.title+' funded. '+project.brief,event || cross);
-    }
-
-    return {people,serve,advance,status,snapshot,nearby,act,blocksCar,support,applySurvey,fund,time:()=>age};
+    return {people,serve,advance,status,snapshot,nearby,act,blocksCar,time:()=>age};
   }
 
   window.MadisonCity={create};
@@ -6606,12 +5741,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const rows=$('map-city-list');
       if(force || mapPaint!==version) {
         mapPaint=version;
-        const items=activities.map(row=>({...row,detail:(row.active?count(row.listeners,'listener'):'Starts in '+row.inTime+' s')+
-          (row.supplied?' · fresh supplies':row.funded?' · community funded':'')}));
+        const items=activities.map(row=>({...row,detail:row.active?count(row.listeners,'listener'):'Starts in '+row.inTime+' s'}));
         for(const row of crosswalks) {
           const waiting=row.waiting===1?'1 person waiting':row.waiting+' people waiting';
-          items.push({...row,detail:(row.active?'Walk signal holding traffic':row.waiting?waiting:'Signal crossing')+
-            (row.priority?' · walk priority':'')});
+          items.push({...row,detail:row.active?'Walk signal holding traffic':row.waiting?waiting:'Signal crossing'});
         }
         rows.replaceChildren(...items.map(button));
       }
@@ -8123,7 +7256,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     return group;
   }
 
-  async function create(host,{marketDay=false,storyMode=false,progress=()=>{}}={}) {
+  async function create(host,{marketDay=false,progress=()=>{}}={}) {
     async function stage(value,label) {
       progress(value,label);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -8188,7 +7321,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const parking=MadisonParking.create(geo,layout,market,rapid.routes);
     const city=MadisonCity.create(geo,rapid.routes,market);
     const traffic=MadisonTraffic.create(scene,geo,layout,rapid.routes,parking,city);
-    const pedestrians=MadisonPedestrians.create(scene,geo,layout,market,storyMode?MadisonCampaign.contacts:[],city);
+    const pedestrians=MadisonPedestrians.create(scene,geo,layout,market,city);
     const car=carModel(scene);
     const detail=[];
     scene.traverse(mesh=>{
@@ -8234,21 +7367,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     await stage(94,'Preparing the first view');
     await renderer.compileAsync(scene,camera);
     return {camera,car,market,parking,city,canvas:renderer.domElement,setLight,trafficBlocked:traffic.blocked,buses:traffic.buses,
-      siteTarget:storefronts.target,capture() {
-        try {
-          renderer.render(scene,camera);
-          const canvas=document.createElement('canvas'),source=renderer.domElement;
-          canvas.width=320;
-          canvas.height=Math.min(340,Math.max(100,Math.round(320*source.height/source.width)));
-          canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
-          return canvas.toDataURL('image/jpeg',.78);
-        } catch { return null; }
-      },
       transit:traffic.transit,tripSnapshots:traffic.tripSnapshots,trackTrip:traffic.trackTrip,
       roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,
-      congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,parked,driving=false) {
-        city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null,parked));
-        traffic.advance(time,player,parked);
+      congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,driving=false) {
+        city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null));
+        traffic.advance(time,player);
       },platforms:layout.stops,
       rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false) {
       const elapsed=lastFrame?seconds-lastFrame:0;
@@ -8328,7 +7451,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     {name:'Capitol Square', x:-151, z:-4, yaw:Math.PI/2, pitch:.19},
     {name:'State Street', x:-474, z:-11, yaw:Math.PI/2},
     {name:'Memorial Union', x:-1234, z:-157, yaw:-.75},
-    {...MadisonCampaign.sites.union,above:29,flyPitch:-.43},
+    {name:'Memorial Union Terrace',x:-1249,z:-230,yaw:-.13,above:29,flyPitch:-.43},
     {name:'Monona Terrace', x:238, z:229, yaw:2.35},
     {name:'James Madison Park', x:135, z:-777, yaw:-.65},
     {name:'East Washington Avenue', x:806, z:-775, yaw:-2.35},
@@ -8339,12 +7462,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   const query=new URLSearchParams(window.location.search);
   const watchQuery=query.get('watch');
   const marketDay=query.get('market')==='1';
-  const storyMode=!marketDay && query.get('story')==='1';
   let storage;
   try { storage=window.localStorage; } catch {}
-  const campaign=MadisonCampaign.open(storage);
-  let story,cityUI,citySound;
-  const marketBasket=new Set();
+  let cityUI,citySound;
   const stallDialog=$('stall-dialog'),transitDialog=$('transit-dialog');
   const stopQuery=query.get('stop')?.toLowerCase();
   let openingStop,firstRide;
@@ -8378,12 +7498,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   let altitude=0, airX=0, airY=0, airZ=0, groundReturn=points[0];
   let pointer=null, previous=0, lastHUD=-1, lastRender=0, snap=true;
   let rideView=null,rideLook=0,stopRequested=false;
-  let seated=false;
   const fieldMap=MadisonFieldMap.create(map,data,storage);
   const roadText=road=>road.name.replace(/\b(North|South|East|West)\b/g,word=>word[0]+'.');
-  const carSave='isthmus-parked-car-v1';
-  const carName='Your parked car';
-  let navigation,manualTarget=null,gpsCache=null,parkedCar=null,boardingStop=null;
+  let navigation,manualTarget=null,gpsCache=null;
   let trackedTrip=null,nearbyTrip=null;
   const player=()=>({x,z,yaw,mode:state,flying:state==='fly'});
 
@@ -8401,19 +7518,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     firstRide=stationPoints.find(point=>point.stationId==='state-east') || stationPoints.find(point=>point.stationId==='paterson') || stationPoints[0];
   }
 
-  function destination() {
-    if(state==='intro') return manualTarget;
-    if(manualTarget || story?.target()) return manualTarget || story.target();
-    const tracked=story?.tracked();
-    if(tracked?.needsRide && state!=='ride') {
-      const origin=stationPoints.filter(point=>engine.transit.services(point.stationId)
-        .some(service=>!tracked.arrival || service.stops.some(stop=>stop.id===tracked.arrival)))
-        .reduce((best,point)=>!best || Math.hypot(point.x-x,point.z-z)<Math.hypot(best.x-x,best.z-z)?point:best,null);
-      return origin;
-    }
-    return null;
-  }
-
   function gps(target) {
     if(!target || !navigation || state==='ride' || state==='fly') return null;
     const mode=state==='drive'?'drive':'walk';
@@ -8424,7 +7528,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   }
 
   function drawMap() {
-    const target=destination(),route=gps(target);
+    const target=manualTarget,route=gps(target);
     const traffic=engine?.tripSnapshots(trackedTrip) || [];
     const trip=traffic.find(row=>row.id===trackedTrip);
     const roadwork=engine?.roadwork();
@@ -8460,16 +7564,15 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     fieldMap.draw({player:player(),target,route,points:points.map(point=>{
       const [x,z]=point.marker || [point.x,point.z];
       return {x,z,transit:point.transit};
-    }),buses:engine?.buses || [],car:story && state!=='drive'?parkedCar:null,activity:cityUI?.read(),trip,roadwork,congestion});
+    }),buses:engine?.buses || [],activity:cityUI?.read(),trip,roadwork,congestion});
     if(expanded) cityUI?.mapRows(target);
     const meters=target?route?.distance ?? Math.hypot(x-target.x,z-target.z):0;
     const length=meters>=1000?(meters/1000).toFixed(1)+' km':Math.round(meters)+' m';
     $('map-destination').textContent=target?.name || 'No destination';
     $('map-directions').textContent=target?
       (route?.hint || (state==='ride' || state==='fly'?'Distance to destination':'No connected route from here'))+' · '+length:
-      'Choose a place or objective.';
+      'Choose a city activity to get directions.';
     $('map-clear').hidden=!manualTarget;
-    $('map-find-car').hidden=!story || !parkedCar || state==='drive';
     $('gps-hint').hidden=!route || state==='intro';
     if(route) $('gps-hint').textContent=(manualTarget?manualTarget.name+' · ':'')+route.hint;
   }
@@ -8482,25 +7585,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     return button;
   }
 
-  function showObjectives() {
-    const rows=story?.objectives() || [];
-    $('map-objectives').hidden=!rows.length;
-    $('map-objective-list').replaceChildren(...rows.map(row=>{
-      const button=mapButton(row.title,()=>{
-        if(!story.track(row.key)) return;
-        manualTarget=null;
-        showObjectives();
-        fieldMap.open(true,player(),destination());
-        drawMap();
-      });
-      button.setAttribute('aria-current',String(story.tracked()?.key===row.key));
-      return button;
-    }));
-  }
-
   function guide(point) {
     manualTarget=point;
-    if(expanded) fieldMap.open(true,player(),destination());
+    if(expanded) fieldMap.open(true,player(),manualTarget);
     drawMap();
   }
 
@@ -8521,15 +7608,14 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     game.querySelector('.rail').inert=open;
     game.querySelector('.credits').inert=open;
     clearControls();
-    fieldMap.open(open,player(),destination());
+    fieldMap.open(open,player(),manualTarget);
     if(open) {
       const trip=trackedTrip && engine.tripSnapshots(trackedTrip).find(row=>row.id===trackedTrip);
       if(trip) fieldMap.frameTrip(trip);
       $('help').hidden=true;
       $('help-toggle').setAttribute('aria-expanded','false');
-      showObjectives();
       $('map-close').focus();
-      cityUI?.mapRows(destination(),true);
+      cityUI?.mapRows(manualTarget,true);
     }
     if(redraw) drawMap();
   }
@@ -8547,16 +7633,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('light-label').textContent=lightNames[light];
   }
 
-  function storyNearby() {
-    return state==='walk' && !seated && !engine.transit.platformAt(x,z)?campaign.nearby(x,z):null;
-  }
-
   function cityActivityOffer() {
-    if(state!=='walk' || seated || engine.transit.platformAt(x,z) || engine.market?.nearby(x,z)) return null;
+    if(state!=='walk' || engine.transit.platformAt(x,z) || engine.market?.nearby(x,z)) return null;
     return engine.city.nearby(x,z);
   }
-
-  function cityOffer() { return story && storyNearby()?null:cityActivityOffer(); }
 
   function cityInteract() {
     if(!cityActivityOffer()) return;
@@ -8564,98 +7644,21 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     updateHUD();
   }
 
-  function storyStart() {
-    const {last,hasSave}=campaign.view();
-    return hasSave?MadisonCampaign.sites[last]:MadisonCampaign.arrival;
-  }
-
-  function storyInteract() {
-    if(seated) {
-      seated=false;
-      snap=true;
-      updateHUD();
-    } else story.openEncounter();
-  }
-
   function heading(dx,dz) {
     return Math.atan2(dx,-dz);
   }
 
-  function carAllowed(cx,cz,angle,ignoreCar=false) {
+  function carAllowed(cx,cz,angle) {
     const dx=Math.sin(angle), dz=-Math.cos(angle);
-    const blocked=(x,z,radius)=>groundBlocked(x,z,radius,ignoreCar)
+    const blocked=(x,z,radius)=>groundBlocked(x,z,radius)
       || engine.market?.drivingBlocked(x,z,radius) || engine.city.blocksCar(x,z);
     return !blocked(cx,cz,1) && !blocked(cx+dx*1.42,cz+dz*1.42,.93)
       && !blocked(cx-dx*1.42,cz-dz*1.42,.93);
   }
 
-  function groundBlocked(x,z,radius,ignoreCar=false) {
+  function groundBlocked(x,z,radius) {
     return world.blocked(x,z,radius) || engine.trafficBlocked(x,z,radius) || engine.parking.collision(x,z,radius)
-      || engine.market?.blocked(x,z,radius) || !ignoreCar && parkedCar && state!=='drive' && MadisonParking.overlaps(parkedCar,x,z,radius);
-  }
-
-  function keepCar(point) {
-    parkedCar={name:carName,x:point.x,z:point.z,yaw:point.yaw};
-    if(manualTarget?.name===carName) manualTarget=parkedCar;
-    try { storage?.setItem(carSave,JSON.stringify(parkedCar)); } catch {}
-  }
-
-  function curbNear(point) {
-    return engine.parking.nearest(point.x,point.z,slot=>{
-      if(!carAllowed(slot.x,slot.z,slot.yaw,true)) return false;
-      for(const side of [1,-1]) {
-        const dx=Math.cos(slot.yaw)*2.2*side,dz=Math.sin(slot.yaw)*2.2*side;
-        if(!groundBlocked(slot.x+dx,slot.z+dz,.4,true)) return true;
-      }
-      return false;
-    });
-  }
-
-  function restoreCar() {
-    let stored;
-    try { stored=JSON.parse(storage?.getItem(carSave)); } catch {}
-    if(stored && [stored.x,stored.z,stored.yaw].every(Number.isFinite) && carAllowed(stored.x,stored.z,stored.yaw,true)) keepCar(stored);
-    else {
-      const slot=curbNear(storyStart()) || curbNear(points[0]);
-      if(slot) keepCar(slot);
-    }
-  }
-
-  function carNear() {
-    return parkedCar && Math.hypot(x-parkedCar.x,z-parkedCar.z)<5;
-  }
-
-  function enterCar() {
-    if(!parkedCar) return;
-    if(state!=='walk' || seated || !carNear()) {
-      guide(parkedCar);
-      toast('Follow the route to your parked car.');
-      return;
-    }
-    if(engine.trafficBlocked(parkedCar.x,parkedCar.z,1)) { toast('Wait for traffic to clear.'); return; }
-    if(manualTarget===parkedCar) manualTarget=null;
-    changeMode('drive',parkedCar);
-  }
-
-  function leaveCar() {
-    if(Math.abs(speed)>1.25) { toast('Brake to a stop before getting out.'); return false; }
-    for(const side of [1,-1]) {
-      const px=x+Math.cos(yaw)*2.15*side,pz=z+Math.sin(yaw)*2.15*side;
-      if(groundBlocked(px,pz,.4,true)) continue;
-      keepCar({x,z,yaw});
-      changeMode('walk',{name:carName,x:px,z:pz,yaw});
-      return true;
-    }
-    toast('Leave a little room on either side of the car.');
-    return false;
-  }
-
-  function recallCar(site) {
-    if(!parkedCar || Math.hypot(parkedCar.x-site.x,parkedCar.z-site.z)<160) return false;
-    const curb=curbNear(site);
-    if(!curb) return false;
-    keepCar(curb);
-    return true;
+      || engine.market?.blocked(x,z,radius);
   }
 
   function driveSpawn() {
@@ -8694,7 +7697,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   function changeMode(next,point) {
     if (!engine) return;
-    seated=false;
     const previousMode=state;
     if(previousMode==='ride' && next!=='ride') {
       engine.transit.release();
@@ -8704,7 +7706,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     let landedAway=false;
     if(point) {
       focus=point;
-      const destination=next==='fly' || next==='drive' && storyMode?point:(safeDrop(point) || points[0]);
+      const destination=next==='fly'?point:(safeDrop(point) || points[0]);
       ({x,z,yaw}=destination);
       pitch=point.pitch ?? -.026;
       if(next==='fly') pitch=point===flyover?point.pitch:point.flyPitch ?? -.34;
@@ -8726,7 +7728,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     } else if(next!=='intro') {
       groundReturn={x,z,yaw};
     }
-    if(next==='drive' && !storyMode) driveSpawn();
+    if(next==='drive') driveSpawn();
     speed=steer=walkAmount=airX=airY=airZ=0;
     clearControls();
     snap=true;
@@ -8746,7 +7748,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('motion-label').textContent={walk:'Move',drive:'Steer',fly:'Fly'}[next] || 'Move';
     $('look-tip').textContent=next==='drive'?'Space to brake':'Drag to look';
     for(const mode of travelModes) $('mode-'+mode).setAttribute('aria-pressed',String(mode===next));
-    engine.car.visible=next==='drive' || storyMode && Boolean(parkedCar) && next!=='intro';
+    engine.car.visible=next==='drive';
     if(expanded) setMap(false,false);
     updateHUD();
     lastHUD=performance.now();
@@ -8766,17 +7768,12 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   function arriveByBus(platform,express=false) {
     const station=stationPoints.find(point=>point.stationId===platform.id);
     changeMode('walk',{...station,...platform,name:station?.name || platform.name});
-    const record=story?campaign.recordTransit(boardingStop,platform.id,express):null;
-    boardingStop=null;
-    if(record?.stamp || record?.survey) { manualTarget=null;story.refresh();updateHUD(); }
-    const notes=[record?.stamp?'Route A card stamped':null,record?.survey?'Blair survey ready':null].filter(Boolean);
-    toast((express?'Express arrival · ':'Stepped off at ')+[platform.name,...notes].join(' · ')+'.');
+    toast((express?'Express arrival · ':'Stepped off at ')+platform.name+'.');
   }
 
-  function startRide(origin,direction=null) {
-    const boarded=direction===null?engine.transit.board(x,z):engine.transit.summon(origin,direction);
+  function startRide(stationId,direction=null) {
+    const boarded=direction===null?engine.transit.board(x,z):engine.transit.summon(stationId,direction);
     if(!boarded) { toast('No coach is available here.');return; }
-    boardingStop=origin;
     rideView=engine.transit.ride();
     rideLook=.10;
     pitch=-.025;
@@ -8934,7 +7931,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   function setCamera(seconds,dt) {
     const camera=engine.camera;
     if(state==='drive') placeOwnCar(x,z,yaw);
-    else if(parkedCar) placeOwnCar(parkedCar.x,parkedCar.z,parkedCar.yaw);
     if(state==='intro') {
       const drift=Math.sin(seconds*.13);
       camera.position.set(160+drift*8,111+Math.sin(seconds*.08)*2.4,208-drift*6);
@@ -8952,7 +7948,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const base=world.ground(x,z), dx=Math.sin(yaw), dz=-Math.cos(yaw);
     if(state!=='drive') {
       const bob=walkAmount*(reducedMotion.matches?0:.041)*Math.sin(walkTime);
-      const y=state==='fly'?altitude:base+(seated?1.23:1.86)+(engine.transit.platformAt(x,z)?.height || 0);
+      const y=state==='fly'?altitude:base+1.86+(engine.transit.platformAt(x,z)?.height || 0);
       camera.position.set(x,state==='fly' || snap?y:smooth(camera.position.y,y+bob,18,dt),z);
       camera.lookAt(x+dx*Math.cos(pitch),camera.position.y+Math.sin(pitch),z+dz*Math.cos(pitch));
     } else {
@@ -8971,9 +7967,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const nearby=points.reduce((best,p)=>Math.hypot(x-p.x,z-p.z)<Math.hypot(x-best.x,z-best.z)?p:best,points[0]);
     const distance=Math.hypot(x-nearby.x,z-nearby.z);
     const lake=state==='fly'?world.lakeName(x,z):'';
-    const milestone=story && storyNearby();
-    const name=lake || (milestone?MadisonCampaign.sites[milestone].name:
-      distance<(nearby.transit?53:165)?nearby.name:road?.distance<42?road.name:'Downtown Madison');
+    const name=lake || (distance<(nearby.transit?53:165)?nearby.name:road?.distance<42?road.name:'Downtown Madison');
     $('place-name').textContent=rideView?'Metro Rapid':name;
     $('location-name').textContent=rideView?(road?.distance<40?roadText(road):'Madison, Wisconsin'):
       road?.distance<34 && name!==road.name?roadText(road):'Madison, Wisconsin';
@@ -8984,12 +7978,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const stall=state==='walk' && $('transit-panel').hidden && engine.market?.nearby(x,z);
     $('market-panel').hidden=!stall;
     if(stall && $('market-stall-name').textContent!==stall.name) $('market-stall-name').textContent=stall.name;
-    story?.update(x,z,state!=='intro',seated);
-    if(story) engine.siteTarget(state==='intro'?null:story.target());
     cityUI?.update(state!=='intro');
-    $('car-panel').hidden=!story || state!=='drive' && !(state==='walk' && !seated && carNear()
-      && !milestone && $('transit-panel').hidden && $('city-panel').hidden);
-    $('car-action-label').textContent=state==='drive'?'Get out':'Get in';
     drawMap();
   }
 
@@ -8998,8 +7987,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const dt=Math.min((stamp-(previous || stamp))/1000,.35);
     previous=stamp;
     if(document.hidden || expanded || transitDialog.open) return;
-    if(!expanded && $('help').hidden && !stallDialog.open && !story?.modalOpen()) {
-      if(state==='walk' && !seated) walk(dt);
+    if($('help').hidden && !stallDialog.open) {
+      if(state==='walk') walk(dt);
       if(state==='drive') drive(dt);
       if(state==='fly') fly(dt);
     }
@@ -9007,8 +7996,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     let seconds=stamp/1000;
     if(state==='intro' && reducedMotion.matches) seconds=0;
     lastRender=stamp;
-    engine.advanceTraffic(state==='intro'?0:seconds,state==='walk' || state==='drive'?[x,z]:null,
-      state==='drive'?null:parkedCar,state==='drive');
+    engine.advanceTraffic(state==='intro'?0:seconds,state==='walk' || state==='drive'?[x,z]:null,state==='drive');
     if(state==='ride') {
       rideView=engine.transit.ride();
       if(rideView?.open && (stopRequested || rideView.final)) stepOff();
@@ -9030,37 +8018,15 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('stall-title').textContent=stall.name;
     const items=$('market-items');
     items.replaceChildren();
-    function updateBasket() {
-      const count=marketBasket.size;
-      $('market-basket').textContent=count?`${count} ${count===1?'item':'items'} in your basket`:'Your basket is empty';
-    }
     for(const [name,description] of stall.items) {
       const row=document.createElement('li');
-      const details=document.createElement('div');
       const title=document.createElement('h3');
       const copy=document.createElement('p');
-      const add=document.createElement('button');
       title.textContent=name;
       copy.textContent=description;
-      add.className='glass small';
-      add.type='button';
-      function updateChoice() {
-        const chosen=marketBasket.has(name);
-        add.setAttribute('aria-pressed',String(chosen));
-        add.setAttribute('aria-label',chosen?'In basket · '+name:'Add to basket · '+name);
-        add.textContent=chosen?'In basket':'Add to basket';
-      }
-      add.addEventListener('click',()=>{
-        if(!marketBasket.delete(name)) marketBasket.add(name);
-        updateChoice();
-        updateBasket();
-      });
-      updateChoice();
-      details.append(title,copy);
-      row.append(details,add);
+      row.append(title,copy);
       items.append(row);
     }
-    updateBasket();
     stallDialog.showModal();
   }
 
@@ -9072,22 +8038,17 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   function bind() {
     citySound=MadisonCitySound.create();
-    cityUI=MadisonCityUI.create(engine.city,{guide,offer:cityOffer,toast,sound:citySound,selectTrip});
-    const walkStart=()=>story?storyStart():engine.market?.start || points[0];
+    cityUI=MadisonCityUI.create(engine.city,{guide,offer:cityActivityOffer,toast,sound:citySound,selectTrip});
+    const walkStart=engine.market?.start || points[0];
     function returnTitle() {
-      if(story && state==='drive' && !leaveCar()) {setMap(false);return;}
       manualTarget=null;
       trackedTrip=null;
       engine.trackTrip(null);
       cityUI.toggle(false);
       changeMode('intro',points[0]);
     }
-    $('walk').addEventListener('click',()=>changeMode('walk',walkStart()));
-    $('drive').addEventListener('click',()=>{
-      if(!story) {changeMode('drive',points[0]);return;}
-      changeMode('walk',walkStart());
-      enterCar();
-    });
+    $('walk').addEventListener('click',()=>changeMode('walk',walkStart));
+    $('drive').addEventListener('click',()=>changeMode('drive',points[0]));
     $('fly').addEventListener('click',()=>changeMode('fly',flyover));
     $('ride-start').addEventListener('click',()=>visitPlatform(firstRide));
     $('transit-action').addEventListener('click',busAction);
@@ -9095,8 +8056,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('transit-close').addEventListener('click',()=>transitDialog.close());
     $('market-browse').addEventListener('click',()=>browseMarket());
     $('market-close').addEventListener('click',()=>stallDialog.close());
-    $('encounter-action').addEventListener('click',storyInteract);
-    $('car-action').addEventListener('click',()=>state==='drive'?leaveCar():enterCar());
     $('city-action').addEventListener('click',cityInteract);
     $('traffic-nearby').addEventListener('click',()=>{if(nearbyTrip) selectTrip(nearbyTrip.id,true);});
     $('city-traffic').addEventListener('toggle',drawMap);
@@ -9115,52 +8074,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('map-traffic-clear').addEventListener('click',()=>selectTrip(null));
     $('home').addEventListener('click',returnTitle);
     $('map-home').addEventListener('click',returnTitle);
-    if(storyMode) {
-      campaign.setCityReader(rule=>{
-        if(rule.station) return engine.city.status(rule.station);
-        const city=cityUI.read();
-        if(rule.crossing) return Number(Boolean(city.crosswalks.find(row=>row.id===rule.crossing)?.active));
-        return city.activities.find(row=>row.id===rule.activity)?.listeners || 0;
-      });
-      story=MadisonCampaignUI.create(campaign,{
-        nearby:storyNearby,
-        onRestore(snapshot) {
-          for(const project of snapshot.projects) if(project.funded) engine.city.fund(project.id,true);
-        },
-        localAction() {
-          const offer=cityActivityOffer();
-          return offer?{id:'city:'+offer.key,title:offer.action,detail:offer.name,kind:'City activity',disabled:offer.disabled,activate:cityInteract}:null;
-        },
-        pause() {
-          setMap(false);
-          $('help').hidden=true;
-          $('help-toggle').setAttribute('aria-expanded','false');
-        },
-        onAction(result,site) {
-          if(result.cityActivity) engine.city.support(result.cityActivity);
-          if(result.dispatchReport) engine.city.applySurvey(result.dispatchReport);
-          if(result.cityProject) engine.city.fund(result.cityProject);
-          const moved=!result.seat && result.repark && recallCar(site);
-          if(!result.seat) manualTarget=null;
-          if(result.rest) {
-            changeMode('walk',site);
-            setTime(1);
-          } else {
-            if(result.seat) {
-              ({x,z,yaw}=result.seat);
-              pitch=-.03;
-              seated=snap=true;
-            }
-            updateHUD();
-          }
-          toast(result.message+(moved?' · Car parked nearby':''));
-        },
-        onReturn:site=>changeMode('walk',site),
-        canReturn:()=>state!=='ride' && state!=='drive',
-        onTrack:()=>{manualTarget=null;updateHUD();},
-        capture:engine.capture
-      });
-    }
     const selectMode=mode=>{
       if(mode===state) return;
       if(state==='ride') {
@@ -9168,17 +8081,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         else toast('Step off at a station to change travel modes.');
         return;
       }
-      if(story && mode==='drive') {enterCar();return;}
-      if(story && state==='drive') {
-        if(mode==='walk') leaveCar();
-        else toast('Park and get out before taking flight.');
-        return;
-      }
       if(state==='drive' && mode==='walk' && Math.abs(speed)>2.3) { toast('Brake before stepping out.'); return; }
-      changeMode(mode,state==='intro'?(mode==='fly'?flyover:mode==='walk'?walkStart():points[0]):undefined);
+      changeMode(mode,state==='intro'?(mode==='fly'?flyover:mode==='walk'?walkStart:points[0]):undefined);
     };
     const reset=()=>{
-      if(story && state==='drive') {toast('Park and get out before resetting.');return;}
       if(state!=='intro') { changeMode(state==='ride'?'walk':state,focus); toast('Back at '+focus.name); }
     };
     for(const mode of travelModes) $('mode-'+mode).addEventListener('click',()=>selectMode(mode));
@@ -9197,7 +8103,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     $('map-recenter').addEventListener('click',fieldMap.recenter);
     $('map-plus').addEventListener('click',()=>fieldMap.magnify(1.21));
     $('map-minus').addEventListener('click',()=>fieldMap.magnify(1/1.21));
-    $('map-find-car').addEventListener('click',()=>guide(parkedCar));
     $('map-clear').addEventListener('click',()=>guide(null));
     $('help-toggle').addEventListener('click',()=>{
       const open=$('help').hidden;
@@ -9210,10 +8115,8 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       $('credits').hidden=!$('credits').hidden;
       $('credits-toggle').setAttribute('aria-expanded',String(!$('credits').hidden));
     });
-    const mapPlaces=story?[...points,...['books','cheese','studio','workshop'].map(id=>MadisonCampaign.sites[id])]:points;
-    for(const point of mapPlaces) {
+    for(const point of points) {
       const button=mapButton(point.name,()=>{
-        if(story) {guide(point);return;}
         const mode=state==='intro' || state==='ride'?'walk':state;
         if(point.transit && mode==='walk') visitPlatform(point);
         else changeMode(mode,point);
@@ -9225,15 +8128,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     window.addEventListener('keydown',event=>{
       if(event.altKey || event.ctrlKey || event.metaKey || stallDialog.open || transitDialog.open) return;
       const key=remap[event.code] || event.code;
-      if(story && state!=='intro' && !event.repeat && (key==='KeyJ'||key==='KeyI')) {
-        if(key==='KeyJ' && story.journalOpen()) story.closeJournal();
-        else if(!story.modalOpen() || story.journalOpen()) {
-          game.classList.remove('hud-free');
-          story.openJournal(key==='KeyI'?'inventory':'quests');
-        }
-        return;
-      }
-      if(story?.modalOpen()) return;
       if(event.code==='Escape') {
         if(game.classList.contains('hud-free')) game.classList.remove('hud-free');
         else if(expanded) setMap(false);
@@ -9267,11 +8161,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         const stall=state==='walk' && engine.market?.nearby(x,z);
         if(state==='ride' || state==='walk' && engine.transit.platformAt(x,z)) busAction();
         else if(stall) browseMarket(stall);
-        else if(story && (seated || storyNearby())) storyInteract();
-        else if(cityOffer()) cityInteract();
-        else if(story && state==='drive') leaveCar();
-        else if(story && state==='walk' && carNear()) enterCar();
-        else if(story) return;
+        else if(cityActivityOffer()) cityInteract();
         else selectMode(state==='drive'?'walk':'drive');
       }
       if(!event.repeat && key==='KeyR') reset();
@@ -9288,7 +8178,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     window.addEventListener('keyup',event=>keys.delete(remap[event.code] || event.code));
     window.addEventListener('blur',clearControls);
     document.addEventListener('visibilitychange',()=>{if(document.hidden) clearControls();});
-    window.addEventListener('pagehide',()=>{if(story && state==='drive') keepCar({x,z,yaw});});
     engine.canvas.addEventListener('pointerdown',event=>{
       if(state==='intro' || state==='drive' || expanded || event.button!==0 || !$('help').hidden) return;
       pointer={id:event.pointerId,x:event.clientX,y:event.clientY};
@@ -9335,28 +8224,20 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           $(id).textContent='Regular day';
         }
       }
-      if(campaign.view().hasSave) $('story-start').textContent='Continue story';
-      if(storyMode) {
-        game.classList.add('story-mode');
-        $('drive-label').textContent='My car';
-        for(const id of ['story-balance','story-exit','story-help']) $(id).hidden=false;
-      }
       loadingProgress(5,'Reading the map');
-      engine=await world.create($('scene'),{marketDay,storyMode,progress:loadingProgress});
+      engine=await world.create($('scene'),{marketDay,progress:loadingProgress});
       if(engine.market) points.splice(1,0,engine.market.start);
       loadStationPoints();
       fieldMap.build(engine.rapidLines);
       navigation=MadisonNavigation.create(data.roads);
       engine.setLight(light);
       engine.advanceTraffic(0,null);
-      if(storyMode) restoreCar();
       bind();
       const watchSite=watchQuery && engine.city.snapshot().activities.find(row=>row.id===watchQuery);
       if(openingStop) {
         if(query.get('platform')==='1') visitPlatform(openingStop);
         else changeMode('walk',openingStop);
-      } else if(story) changeMode('walk',storyStart());
-      else if(watchSite) {
+      } else if(watchSite) {
         changeMode('walk',watchSite.watch);
         cityUI.toggle(true);
       }
@@ -9365,7 +8246,6 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       engine.render(0,state==='intro'?null:[x,z,state==='fly'?altitude:0]);
       snap=false;
       loadingProgress(100,'Ready to explore');
-      $('journal-toggle').hidden=!story;
       $('walk').disabled=$('drive').disabled=$('fly').disabled=false;
       $('ride-start').disabled=!firstRide;
       $('ride-start').hidden=!firstRide;

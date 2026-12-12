@@ -6,7 +6,7 @@
   function create(scene,geo,interiors,evening) {
     const {box,cylinder,ground,batch,mergeLandmark,pavingMaterial}=geo;
     const root=new T.Group();
-    root.name='Campaign places';
+    root.name='Storefronts and Memorial Union Terrace';
     scene.add(root);
     const matte=color=>new T.MeshLambertMaterial({color});
     const brick=matte(0xb7aca0),charcoal=matte(0x282b2d),steel=matte(0x838c86);
@@ -174,16 +174,6 @@
     storefront({x:-68.15,z:135.8,heading:2.372,width:9.6,cheese:true,
       lettering:sign('fromagination','ARTISANAL CHEESES & PERFECT COMPANIONS','#263a47','#fbedd6',true,13.8)});
 
-    const {sites}=MadisonCampaign;
-    for(const [name,x,z,facing,width] of [['studio',-559.45,256.69,.836,1.48],['workshop',722.96,-740.6,2.377,2.45]]) {
-      const property=groupAt(x,z,facing);
-      box(property,width,2.32,.17,0,1.18,.11,wood);
-      box(property,width-.17,1.99,.05,0,1.16,.205,blue);
-      box(property,.07,.12,.06,width*.28,1.09,.26,cream);
-      box(property,width+.18,.14,.42,0,.09,.17,cream);
-      plane(property,width*1.55,.44,0,2.57,.20,sign(sites[name].name,'ISTHMUS PROPERTIES','#253c40','#ffe8b4'));
-    }
-
     const paving=batch(),stone=new T.Color(0xaea797);
     function terracePaved(x,z) { return x>-1262 && x<-1236 && z>-241 && z<-220; }
     for(let x=-1262;x<-1236;x+=2) for(let z=-241;z<-220;z+=3) {
@@ -227,21 +217,8 @@
         chair(x+Math.sin(angle)*.89,z+Math.cos(angle)*.89,angle+Math.PI,colors[(i+c)%3]);
       }
     }
-    const seat=MadisonCampaign.terraceSeat;
-    chair(seat.x,seat.z,Math.PI-seat.yaw,colors[1]);
+    chair(-1249.4,-236.5,Math.PI+.20,colors[1]);
     mergeLandmark(terraceSet);
-
-    const desks=new T.Group();
-    root.add(desks);
-    for(const [id,title] of [['union','WELCOME TABLE'],['monona','COMMUNITY TABLE'],['park','LITTLE LIBRARY'],['field','CREW CHECK-IN']]) {
-      const {x,z}=sites[id],desk=groupAt(x-2.2,z+1.65,.15);
-      const top=box(desk,1.43,.079,.68,0,.93,0,wood);
-      desks.attach(top);
-      for(const a of [-.62,.62]) for(const b of [-.25,.25]) desks.attach(box(desk,.072,.90,.072,a,.48,b,wood));
-      desks.attach(box(desk,.45,.19,.42,-.38,1.07,.08,cream));
-      plane(desk,1.27,.30,0,.70,.357,sign(title,'','#ece0bb','#273a3a'));
-    }
-    mergeLandmark(desks);
 
     const boats=[];
     const sail=matte(0xfff2d6);
@@ -262,28 +239,14 @@
       boats.push(boat);
     }
 
-    const marker=new T.Group();
-    const body=new T.Mesh(new T.OctahedronGeometry(.57),new T.MeshBasicMaterial({color:0xffcd7f}));
-    marker.add(body);
-    const footing=new T.Mesh(new T.RingGeometry(.75,.84,26).rotateX(-Math.PI/2),
-      new T.MeshBasicMaterial({color:0xffcd7f,side:T.DoubleSide}));
-    marker.add(footing);
-    root.add(marker);
-    marker.visible=false;
-    function target(site) {
-      marker.visible=Boolean(site);
-      if(site) marker.position.set(site.x,ground(site.x,site.z)+.3,site.z);
-    }
     function update(time) {
-      body.position.y=2.65+Math.sin(time*2.6)*.17;
-      body.rotation.y=time*.85;
       for(const [i,boat] of boats.entries()) {
         const phase=time*.009+i*2.099;
         boat.position.set(-1240+128*Math.cos(phase),3.4+Math.sin(time*1.8+i)*.075,-383+59*Math.sin(phase));
         boat.rotation.set(Math.sin(time*1.3+i)*.025,Math.atan2(-128*Math.sin(phase),59*Math.cos(phase)),Math.cos(time*1.5+i)*.09,'YXZ');
       }
     }
-    return {target,update,paved:terracePaved,light:evening=>{ warm.emissiveIntensity=.22+evening*.62; }};
+    return {update,paved:terracePaved,light:evening=>{ warm.emissiveIntensity=.22+evening*.62; }};
   }
 
   window.MadisonStorefronts={create};

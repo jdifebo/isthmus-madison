@@ -1324,7 +1324,7 @@
     return group;
   }
 
-  async function create(host,{marketDay=false,storyMode=false,progress=()=>{}}={}) {
+  async function create(host,{marketDay=false,progress=()=>{}}={}) {
     async function stage(value,label) {
       progress(value,label);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -1389,7 +1389,7 @@
     const parking=MadisonParking.create(geo,layout,market,rapid.routes);
     const city=MadisonCity.create(geo,rapid.routes,market);
     const traffic=MadisonTraffic.create(scene,geo,layout,rapid.routes,parking,city);
-    const pedestrians=MadisonPedestrians.create(scene,geo,layout,market,storyMode?MadisonCampaign.contacts:[],city);
+    const pedestrians=MadisonPedestrians.create(scene,geo,layout,market,city);
     const car=carModel(scene);
     const detail=[];
     scene.traverse(mesh=>{
@@ -1435,21 +1435,11 @@
     await stage(94,'Preparing the first view');
     await renderer.compileAsync(scene,camera);
     return {camera,car,market,parking,city,canvas:renderer.domElement,setLight,trafficBlocked:traffic.blocked,buses:traffic.buses,
-      siteTarget:storefronts.target,capture() {
-        try {
-          renderer.render(scene,camera);
-          const canvas=document.createElement('canvas'),source=renderer.domElement;
-          canvas.width=320;
-          canvas.height=Math.min(340,Math.max(100,Math.round(320*source.height/source.width)));
-          canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
-          return canvas.toDataURL('image/jpeg',.78);
-        } catch { return null; }
-      },
       transit:traffic.transit,tripSnapshots:traffic.tripSnapshots,trackTrip:traffic.trackTrip,
       roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,
-      congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,parked,driving=false) {
-        city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null,parked));
-        traffic.advance(time,player,parked);
+      congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,driving=false) {
+        city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null));
+        traffic.advance(time,player);
       },platforms:layout.stops,
       rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false) {
       const elapsed=lastFrame?seconds-lastFrame:0;

@@ -69,7 +69,7 @@
     return tracks;
   }
 
-  function create(scene,geo,layout,market,contacts=[],city) {
+  function create(scene,geo,layout,market,city) {
     const shelters=layout.stops.filter(([name])=>name==='State Street').map(([,x,z,dx,dz])=>{
       const position=(px,pz)=>[(px-x)*dx+(pz-z)*dz,(px-x)*dz-(pz-z)*dx];
       return {
@@ -109,7 +109,6 @@
       const along=(i+rng()*.62)*market.loop.length/132;
       person({along,market:true,lateral:(rng()-.5)*2.92,pause:rng()*120});
     }
-    for(const fixed of contacts) person({fixed});
     for(const lane of neighborhoodTracks(geo,layout)) {
       const s=lane.s+rng()*4;
       const signals=layout.signals.flatMap(signal=>{
@@ -171,10 +170,6 @@
           if(actor.phase==='idle' || actor.phase==='onboard') continue;
           ({x,z,dx,dz,lift}=actor);
           walker.progress=actor.moving?1:0;
-        } else if(walker.fixed) {
-          [x,z,dx,dz]=walker.fixed;
-          walker.progress=0;
-          lift=.19;
         } else if(walker.market) {
           const moving=(seconds+walker.pause)%29>2.8;
           walker.progress+=(Number(moving)-walker.progress)*Math.min(1,dt*4);

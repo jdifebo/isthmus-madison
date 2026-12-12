@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',parked:'#93c8ff',place:'#e9cfab',traffic:'#d8bdff'};
+  const colors={route:'#ffcb77',walk:'#63e0de',player:'#eaffff',bus:'#80d5bc',place:'#e9cfab',traffic:'#d8bdff'};
   const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
   function create(canvas,data,storage) {
@@ -157,7 +157,7 @@
     }
     function draw(state) {
       last=state;
-      const {player,target,route,points,buses,car,activity,trip,roadwork,congestion}=state;
+      const {player,target,route,points,buses,activity,trip,roadwork,congestion}=state;
       size();
       const {width:w,height:h}=canvas,angle=expanded || northUp?0:-player.yaw;
       const scale=expanded?zoom*Math.min(1.6,window.devicePixelRatio || 1):w/(player.flying?1120:650);
@@ -224,7 +224,6 @@
         }
       }
       for(const [x,z,dx,dz,boarding] of buses) flag(x,z,'bus',boarding?'#b7f1db':colors.bus,false,Math.atan2(dx,-dz)+angle);
-      if(car) flag(car.x,car.z,'car',colors.parked,true,car.yaw+angle);
       if(target) flag(target.x,target.z,'goal',colors.route,true);
       if(roadwork?.closed) flag(roadwork.x,roadwork.z,'goal','#ffab63');
       for(const [x,z] of congestion?.queue || []) flag(x,z,'place','#ffbf62');

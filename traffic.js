@@ -947,7 +947,7 @@
       shadows.setMatrixAt(shadowCount,shadow.matrix);
     }
 
-    function advance(time,player,parked) {
+    function advance(time,player) {
       const elapsed=lastTime===undefined?0:Math.min(.25,Math.max(0,time-lastTime));
       lastTime=time;
       simulatedTime+=elapsed;
@@ -963,7 +963,6 @@
         const {line,vehicles}=route;
         const obstacles=[];
         if(player && !(onPlatform && route.kind==='bus')) obstacles.push(line.project(player[0],player[1]));
-        if(parked) obstacles.push(line.project(parked.x,parked.z));
         const neighbors=route.plan?route.plan.lanes:trips.filter(pilot=>pilot.plan.lanes.includes(route));
         for(const neighbor of neighbors) for(const actor of neighbor.vehicles) {
           if(actor.departAt) continue;
@@ -1239,9 +1238,9 @@
         waiting:city?.status(platform.id) || 0};
     }
 
-    function crossingClear(a,b,playerCar,parked) {
+    function crossingClear(a,b,playerCar) {
       const occupied=(x,z,range)=>geo.segmentDistance(x,z,a.x,a.z,b.x,b.z)<range*range;
-      if(playerCar && occupied(playerCar[0],playerCar[1],3.65) || parked && occupied(parked.x,parked.z,3.05)) return false;
+      if(playerCar && occupied(playerCar[0],playerCar[1],3.65)) return false;
       if(!crossLanes.has(a)) {
         const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5,radius=Math.hypot(b.x-a.x,b.z-a.z)*.53+3;
         crossLanes.set(a,routes.flatMap(route=>{
