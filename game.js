@@ -186,6 +186,7 @@
 
   function setTime(next) {
     light=next;
+    game.dataset.light=light;
     engine.setLight(light);
     $('light-label').textContent=lightNames[light];
   }
@@ -481,6 +482,7 @@
   function placeOwnCar(cx,cz,angle) {
     const dx=Math.sin(angle),dz=-Math.cos(angle);
     engine.car.position.set(cx,world.ground(cx,cz)+.235,cz);
+    engine.car.userData.setBraking(pressed('Space') || (pressed('KeyS') && speed>0));
     const front=world.ground(cx+dx*1.7,cz+dz*1.7),back=world.ground(cx-dx*1.7,cz-dz*1.7);
     engine.car.rotation.set(Math.atan2(front-back,3.4),-angle,0,'YXZ');
   }
@@ -489,9 +491,15 @@
     const camera=engine.camera;
     if(state==='drive') placeOwnCar(x,z,yaw);
     if(state==='intro') {
-      const drift=Math.sin(seconds*.13);
-      camera.position.set(160+drift*8,111+Math.sin(seconds*.08)*2.4,208-drift*6);
-      camera.lookAt(-89,55,14);
+      const angle=.65+Math.sin(seconds*.078)*.073;
+      const portrait=camera.aspect<.95;
+      const radius=portrait?228:186;
+      const height=portrait?97:85+Math.sin(seconds*.12)*3;
+      camera.position.set(radius*Math.sin(angle),height,radius*Math.cos(angle));
+      // Keep the rotunda clear of the menu as the camera arcs over the square.
+      const bearing=angle+(portrait?-.10:Math.min(.36,camera.aspect*.167));
+      camera.lookAt(camera.position.x-radius*Math.sin(bearing),height-(portrait?86:33),
+        camera.position.z-radius*Math.cos(bearing));
       return;
     }
     if(state==='ride' && rideView) {
@@ -512,7 +520,7 @@
       const distance=7.7+Math.abs(speed)*.065;
       let cx=x-dx*distance,cz=z-dz*distance;
       if(world.blocked(cx,cz,.15) && !world.onWater(cx,cz)) { cx=x-dx*3.6; cz=z-dz*3.6; }
-      const cy=Math.max(world.ground(cx,cz)+2.4,base+3.35);
+      const cy=Math.max(world.ground(cx,cz)+2.4,base+2.75);
       camera.position.set(snap?cx:smooth(camera.position.x,cx,7,dt),
         snap?cy:smooth(camera.position.y,cy,10,dt),snap?cz:smooth(camera.position.z,cz,7,dt));
       camera.lookAt(x+dx*5.6,base+1.43,z+dz*5.6);
@@ -561,7 +569,7 @@
     const cameraCut=snap;
     setCamera(seconds,dt);
     snap=false;
-    if(stamp-lastHUD>90) {
+    if(state!=='intro' && stamp-lastHUD>90) {
       lastHUD=stamp;
       updateHUD();
     }
@@ -778,7 +786,7 @@
         $('light-label').textContent=lightNames[light];
         for(const id of ['scene-toggle','market-start']) {
           $(id).href='?';
-          $(id).textContent='Regular day';
+          ($(id).querySelector('span') || $(id)).textContent='Regular day';
         }
       }
       loadingProgress(5,'Reading the map');
@@ -787,7 +795,7 @@
       loadStationPoints();
       fieldMap.build(engine.rapidLines);
       navigation=MadisonNavigation.create(data.roads);
-      engine.setLight(light);
+      setTime(light);
       engine.advanceTraffic(0,null);
       bind();
       const watchSite=watchQuery && engine.city.snapshot().activities.find(row=>row.id===watchQuery);

@@ -2,6 +2,12 @@
 
 Explore downtown Madison, Wisconsin, on foot, by car, in the air, and aboard Metro Rapid. [Explore on GitHub Pages](https://jdifebo.github.io/isthmus-madison/) or open the standalone `Isthmus.html` in a WebGL-enabled desktop browser.
 
+## Scenic views
+
+Choose **Take flight** to see the sun over Lake Monona. Use **Map** to visit State Street, switch **Golden hour** to **Blue hour** for the shop windows and reflections, and press **H** to hide the controls. The opening camera stays still when reduced motion is enabled.
+
+On WebGL 2 devices with floating-point render targets, `optics.js` adds contact shading, atmospheric scattering, bloom and reflections on damp paving. Street reflections use the current camera view and fade near the edges. The game scales resolution and detail with performance and uses direct rendering when the required WebGL features are unavailable.
+
 ## City Watch
 
 Sidewalk sets on State Street and Library Mall, a sketch circle on Capitol Square, and a meetup near Breese Stevens bring people together. Some listeners head to Route A when a set ends. A busy stop holds the bus longer while riders board. At Blair and Paterson, people getting off can gather at the crosswalk and trigger a walk phase that backs up traffic. Some riders set off on foot when the wait gets long. The simulated activities and transit run while you explore.
@@ -64,4 +70,4 @@ Use the field map to jump to landmarks such as Orton Park and Breese Stevens Fie
 - [Wisconsin Department of Administration](https://doa.wi.gov/Pages/CapitolTours/Wisconsin-State-Capitol-Exterior.aspx) and [Monona Terrace](https://www.mononaterrace.com/about-us/) for landmark references.
 - [Three.js](https://threejs.org/) for the WebGL renderer. Its license is included in `assets/THREE-LICENSE.txt` and in the standalone HTML.
 
-Open `index.html` to use the individual source files, or run `node scripts/serve.mjs` for a local preview. Run `node scripts/package.mjs` after source changes to rebuild the standalone file. Refreshing the data requires network access. Run `node scripts/download-map.mjs` and `node scripts/build-map.mjs` before packaging. Downloads are cached in `.cache/`.
+Run `node scripts/serve.mjs` to preview the individual source files at [localhost](http://127.0.0.1:4173/). Run `node scripts/package.mjs` after source changes to rebuild the standalone file. Opening `index.html` from disk forwards to `Isthmus.html` so WebGL can load the embedded imagery offline. Refreshing the data requires network access. Run `node scripts/download-map.mjs` and `node scripts/build-map.mjs` before packaging. Downloads are cached in `.cache/`.

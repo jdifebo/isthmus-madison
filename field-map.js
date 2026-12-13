@@ -26,25 +26,25 @@
 
     function build(routes) {
       ink.setTransform(1,0,0,1,0,0);
-      ink.fillStyle='#2b3e3a';
+      ink.fillStyle='#243747';
       ink.fillRect(0,0,base.width,base.height);
       ink.setTransform(textureScale,0,0,textureScale,-west*textureScale,-north*textureScale);
       for(const [,poly] of data.parks) {
-        ink.fillStyle='#415741';
+        ink.fillStyle='#35554d';
         ink.beginPath();
         for(const ring of poly) path(ink,ring,true);
         ink.fill('evenodd');
       }
       for(const poly of data.water) {
-        ink.fillStyle='#193d4a';
-        ink.strokeStyle='#638587';
+        ink.fillStyle='#102938';
+        ink.strokeStyle='#4e889a';
         ink.lineWidth=2;
         ink.beginPath();
         for(const ring of poly) path(ink,ring,true);
         ink.fill('evenodd');
         ink.stroke();
       }
-      ink.fillStyle='#26332f';
+      ink.fillStyle='#192936';
       for(const [,,kind,,poly] of data.houses) {
         if(kind===2) continue;
         ink.beginPath();
@@ -53,7 +53,7 @@
       }
       for(const [name,kind,width,,line] of data.roads) {
         ink.lineJoin=ink.lineCap='round';
-        ink.strokeStyle=['#b79d7d','#938a74','#d4bd91','#71846f','#687568'][kind] || '#687568';
+        ink.strokeStyle=['#ad997d','#838381','#e1c694','#668079','#445764'][kind] || '#445764';
         ink.lineWidth=kind===3?1.7:kind===4?1.2:Math.max(3,width*.60);
         ink.beginPath();
         path(ink,line);
@@ -72,7 +72,7 @@
         }
       }
       streetLayer=Array.from(labels.values()).sort((a,b)=>a.importance-b.importance);
-      ink.strokeStyle='#bc826a';
+      ink.strokeStyle='#72b6aa';
       ink.lineWidth=3.5;
       for(const line of routes) {
         ink.beginPath();
@@ -138,6 +138,23 @@
       ctx.translate(a,b);
       ctx.rotate(angle);
       ctx.scale(s,s);
+      if(shape==='player') {
+        const cone=ctx.createRadialGradient(0,0,2,0,0,44);
+        cone.addColorStop(0,'#8af3ff94');
+        cone.addColorStop(1,'#8af3ff00');
+        ctx.fillStyle=cone;
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        ctx.arc(0,0,44,-2.23,-.91);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0,0,12,0,Math.PI*2);
+        ctx.fillStyle='#0b202bcc';
+        ctx.fill();
+        ctx.strokeStyle='#b7e9ecaa';
+        ctx.lineWidth=1;
+        ctx.stroke();
+      }
       ctx.fillStyle=color;
       ctx.strokeStyle='#182628';
       ctx.lineWidth=1.6;
@@ -164,7 +181,7 @@
       view={x:expanded?center[0]:player.x,z:expanded?center[1]:player.z,cx:w/2,cz:h/2,
         cos:Math.cos(angle),sin:Math.sin(angle),scale,angle};
       ctx.setTransform(1,0,0,1,0,0);
-      ctx.fillStyle='#193640';
+      ctx.fillStyle='#102938';
       ctx.fillRect(0,0,w,h);
       ctx.save();
       ctx.translate(w/2,h/2);
@@ -194,8 +211,8 @@
         ctx.font=`${expanded?12:10}px system-ui`;
         ctx.textAlign='center';
         ctx.lineWidth=2.3;
-        ctx.strokeStyle='#243b3a';
-        ctx.fillStyle='#e4ddc6';
+        ctx.strokeStyle='#142330';
+        ctx.fillStyle='#ebe4d6';
         for(const row of streetLayer) {
           if(!expanded && row.importance>0) continue;
           const [px,pz]=project(row.x,row.z);

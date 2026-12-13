@@ -133,13 +133,16 @@
       scene.add(mesh);
       return mesh;
     }
-    const torso=parts(new T.CapsuleGeometry(.19,.19,3,9),walkers.length);
+    const shirt=new T.LatheGeometry([[0,-.28],[.19,-.27],[.18,-.20],[.165,-.09],
+      [.21,.125],[.216,.18],[.185,.208],[.085,.242],[0,.242]].map(p=>new T.Vector2(...p)),14);
+    const torso=parts(shirt,walkers.length);
     const hips=parts(new T.SphereGeometry(1,9,6),walkers.length);
     const head=parts(new T.SphereGeometry(.122,10,7),walkers.length);
     const hair=parts(new T.SphereGeometry(.125,9,6,0,Math.PI*2,0,Math.PI*.59),walkers.length);
-    const legs=parts(new T.CapsuleGeometry(.068,.67,3,7),walkers.length*2);
-    const arms=parts(new T.CapsuleGeometry(.048,.44,3,7),walkers.length*2);
-    const shoes=parts(new T.SphereGeometry(1,8,5),walkers.length*2);
+    const detail=parts(new T.SphereGeometry(1,9,6),walkers.length*10);
+    const legs=parts(new T.CapsuleGeometry(.068,.32,3,8),walkers.length*4);
+    const arms=parts(new T.CapsuleGeometry(.051,.225,3,8),walkers.length*4);
+    const extremities=parts(new T.SphereGeometry(1,8,5),walkers.length*4);
     const bags=parts(new T.CapsuleGeometry(.133,.19,3,8),walkers.length);
     const instruments=parts(new T.SphereGeometry(1,10,7),city?4:0);
     const guitarNecks=parts(new T.BoxGeometry(1,1,1),city?4:0);
@@ -153,7 +156,8 @@
     ink.fillRect(0,0,shadowSize,shadowSize);
     const shade=parts(new T.PlaneGeometry(.95,.66).rotateX(-Math.PI/2),walkers.length,
       new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowInk),transparent:true,depthWrite:false}));
-    const motions=[torso,hips,head,hair,legs,arms,shoes,bags,shade,instruments,guitarNecks];
+    const motions=[torso,hips,head,hair,legs,arms,extremities,bags,shade,instruments,guitarNecks,detail];
+    for(const mesh of motions) if(mesh!==shade) mesh.receiveShadow=true;
     const step=new T.Object3D();
     const bagColor=new T.Color(0x52564e),shoeColor=new T.Color(0x383838);
     const maple=new T.Color(0xb8773e),fingerboard=new T.Color(0x613f30);
@@ -220,7 +224,7 @@
         if(Math.hypot(x-camera.position.x,z-camera.position.z)>(reduced?220:360) || camera.position.y>geo.ground(x,z)+320) continue;
         const y=geo.ground(x,z)+lift,yaw=Math.atan2(dx,dz);
         const swing=Math.sin(walker.phase)*walker.progress;
-        const bob=Math.abs(Math.cos(walker.phase))*.036*walker.progress;
+        const bob=-swing*swing*.042;
         function place(mesh,across,up,along,rx,sx,sy,sz,color) {
           step.position.set(x+height*(across*Math.cos(yaw)+along*Math.sin(yaw)),y+up*height,
             z+height*(-across*Math.sin(yaw)+along*Math.cos(yaw)));
@@ -231,10 +235,20 @@
           mesh.setMatrixAt(pick,step.matrix);
           if(color) mesh.setColorAt(pick,color);
         }
-        place(torso,0,1.23+bob,0,.03,1.02,1.01,.67,walker.jacket);
+        place(torso,0,1.23+bob,0,.055,1.02,1.01,.67,walker.jacket);
         place(hips,0,.954+bob,0,0,.179,.109,.110,walker.trousers);
-        place(head,0,1.625+bob,.015,0,.92,1.05,.95,walker.skin);
-        place(hair,0,1.657+bob,.007,0,.93,.83,.99,walker.hair);
+        place(detail,0,1.49+bob,.014,0,.068,.104,.067,walker.skin);
+        place(head,0,1.624+bob,.03,0,.805,1.065,.89,walker.skin);
+        place(hair,0,1.65+bob,.008,-.33,.881,.89,1.0,walker.hair);
+        if(Math.abs(camera.position.x-x)+Math.abs(camera.position.z-z)<28) {
+          place(detail,0,1.60+bob,.133,.18,.016,.025,.015,walker.skin);
+          place(detail,0,1.562+bob,.125,0,.023,.004,.004,walker.hair);
+          for(const side of [-1,1]) {
+            place(detail,.094*side,1.607+bob,.017,0,.016,.026,.013,walker.skin);
+            place(detail,.038*side,1.623+bob,.13,0,.012,.007,.006,walker.hair);
+            place(detail,.038*side,1.644+bob,.129,0,.021,.005,.005,walker.hair);
+          }
+        }
         const performing=actor?.phase==='perform';
         const music=performing && (actor.feature==='library'||actor.feature==='state');
         if(music) {
@@ -242,13 +256,24 @@
           place(guitarNecks,.106,1.135,.22,.035,.295,.049,.035,fingerboard);
         } else if(walker.bag) place(bags,0,1.21+bob,-.177,.04,1,.84,.53,bagColor);
         for(const side of [-1,1]) {
-          const stride=side*swing*.38,leg=Math.sin(stride);
-          place(legs,side*.101,.906+bob-.388*Math.cos(stride),leg*.388,-stride,1,1,1,walker.trousers);
-          place(shoes,side*.105,.906+bob-.812*Math.cos(stride),leg*.75+.055,0,.074,.055,.143,shoeColor);
+          // The trailing heel lifts during swing, while the stance leg stays extended.
+          const stride=side*swing*.34;
+          const passing=Math.max(0.,side*Math.cos(walker.phase))*walker.progress;
+          const thigh=stride+.04+passing*.31,calf=stride-.04-passing*.56;
+          const kneeY=.922+bob-.41*Math.cos(thigh),kneeZ=.41*Math.sin(thigh);
+          const ankleY=kneeY-.416*Math.cos(calf),ankleZ=kneeZ+.416*Math.sin(calf);
+          place(legs,side*.093,.922+bob-.205*Math.cos(thigh),kneeZ*.5,-thigh,1.13,1.14,1.2,walker.trousers);
+          place(legs,side*.093,(kneeY+ankleY)*.5,(kneeZ+ankleZ)*.5,-calf,.89,1.12,.94,walker.trousers);
+          place(extremities,side*.093,ankleY-.036,ankleZ+.058,passing*.43,.066,.055,.139,shoeColor);
           const gesture=performing?Math.sin(seconds*3.7+side*.56)*.22:0;
-          const handY=performing?1.23+gesture*.43:1.39+bob-.25*Math.cos(stride);
-          place(arms,side*(performing?.145:.218),handY,performing?.15:-leg*.22,
-            performing?-1.05+gesture:stride*.90,.90,performing?.77:1,.93,walker.jacket);
+          const upper=performing?-.32+gesture:stride+.11;
+          const lower=performing?-1.67+gesture:stride-.24;
+          const shoulderY=1.398+bob,elbowY=shoulderY-.274*Math.cos(upper),elbowZ=-.274*Math.sin(upper);
+          const handY=elbowY-.27*Math.cos(lower),handZ=elbowZ-.27*Math.sin(lower);
+          const reach=side*(performing?.174:.224);
+          place(arms,reach,(shoulderY+elbowY)*.5,elbowZ*.5,upper,1.2,1.17,1.25,walker.jacket);
+          place(arms,reach,(elbowY+handY)*.5,(elbowZ+handZ)*.5,lower,.96,1.10,1,walker.jacket);
+          place(extremities,reach,handY,handZ,lower,.036,.072,.044,walker.skin);
         }
         place(shade,0,.012,0,0,1,1,1);
       }

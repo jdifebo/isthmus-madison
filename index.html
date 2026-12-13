@@ -13,7 +13,14 @@
   <meta name="madison-trees" content="assets/madison-boughs.webp">
   <meta name="madison-pediments" content="assets/madison-pediments.jpg">
   <title>Isthmus · Downtown Madison</title>
-  <link rel="stylesheet" href="style.css?v=15">
+  <script>
+    // Local file origins cannot upload sibling imagery to WebGL. The bundled
+    // edition has these same assets inline, including when launched offline.
+    if (location.protocol === 'file:' && document.querySelector('meta[name="madison-sky"]').content.startsWith('assets/')) {
+      location.replace('Isthmus.html' + location.search + location.hash);
+    }
+  </script>
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <main id="game" aria-label="Downtown Madison open world">
@@ -21,33 +28,66 @@
     <div id="wash" aria-hidden="true"></div>
     <header class="rail">
       <button id="home" class="wordmark" aria-label="Return to title">
-        <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <svg class="mark" viewBox="0 0 44 40" aria-hidden="true">
+          <path d="M3 23h38M7 28h18m4 0h8M13 33h5m4 0h9M20 38h4M22 1v5M7 7l4 4m26-4-4 4M1 15l5 2m37-2-5 2M14 3l2 4m14-4-2 4"/>
+          <path d="M10 23a12 12 0 0 1 24 0" fill="currentColor" stroke="none"/>
+        </svg>
         <span>ISTHMUS</span>
       </button>
       <div class="rail-actions">
         <button id="city-toggle" class="glass small" type="button" aria-controls="city-watch" aria-expanded="false" hidden>City <kbd>L</kbd></button>
         <a id="scene-toggle" class="glass small" href="?market=1">Market</a>
-        <button id="light" class="glass small" type="button" aria-label="Change time of day"><span aria-hidden="true">☀</span> <span id="light-label">Golden hour</span></button>
-        <button id="map-toggle" class="glass small" type="button" aria-expanded="false"><span aria-hidden="true">⌖</span> Map <kbd>M</kbd></button>
+        <button id="light" class="glass small" type="button" aria-label="Change time of day">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="sunset" d="M2 17h20M5 21h14M6 17a6 6 0 0 1 12 0M12 3v4M3 8l2.5 2.5M21 8l-2.5 2.5"/>
+            <path class="moon" d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z M17 3v6m-3-3h6"/>
+            <path class="sun" d="M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+          </svg>
+          <span id="light-label">Golden hour</span>
+          <svg class="cycle" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 9A8.5 8.5 0 0 0 5 7M20 4v5h-5M4 15a8.5 8.5 0 0 0 15 2M4 20v-5h5"/></svg>
+        </button>
+        <button id="map-toggle" class="glass small" type="button" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 6-3 8 3 6-3v15l-6 3-8-3-6 3zM8 3v15m8-12v15"/></svg>
+          Map <kbd>M</kbd>
+        </button>
       </div>
     </header>
     <section id="intro" class="intro" aria-labelledby="title">
-      <p class="eyebrow"><span></span> 43°04′ N &nbsp; 89°23′ W</p>
-      <h1 id="title">Downtown<br><em>Madison</em></h1>
-      <p class="lede">Explore downtown Madison on foot, by car, from the air, or aboard Metro Rapid.</p>
+      <h1 id="title"><span>Downtown</span> Madison</h1>
       <div class="start-actions">
-        <button id="walk" type="button" class="primary" disabled>Explore on foot</button>
-        <button id="fly" type="button" class="glass secondary" disabled>Take flight</button>
-        <button id="drive" type="button" class="glass secondary" disabled>Take a drive</button>
-        <button id="ride-start" type="button" class="glass secondary" disabled>Ride Metro Rapid</button>
-        <a id="market-start" class="glass secondary" href="?market=1">Saturday Market</a>
-        <a class="glass secondary" href="?watch=state">Watch city life</a>
+        <button id="walk" type="button" class="primary" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14" cy="3.5" r="1.7"/><path d="m5 13 1-4 5-2 4 5 4 1M12 8l-2 7 5 3 1 4M9 14l-1 4-4 4"/></svg>
+          Explore on foot
+        </button>
+        <button id="fly" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 10 19-7-7 19-3-9zM11 13 21 3"/></svg>
+          Take flight
+        </button>
+        <button id="drive" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 2-5h12l2 5M2 9l2 1h16l2-1M4 10l-2 3v5h20v-5l-2-3M4 18v2h2v-2m12 0v2h2v-2M5 14h2m10 0h2"/></svg>
+          Take a drive
+        </button>
+        <button id="ride-start" type="button" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="17" rx="3"/><path d="M4 6h16M4 13h16M7 16h1m8 0h1M6 19v2m12-2v2M2 8v3m20-3v3"/></svg>
+          Ride Metro Rapid
+        </button>
+      </div>
+      <div class="extras">
+        <a id="market-start" href="?market=1">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l3-7h14l3 7q-2.5 5-5 0-2.5 5-5 0-2.5 5-5 0-2.5 5-5 0M4 13v8h16v-8M8 16h8M7 10l2-7m8 7-2-7"/></svg>
+          <span>Saturday Market</span>
+        </a>
+        <a href="?watch=state">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20h20M4 20V9h6V4l8-2v18M10 9v11M7 12v1m0 3v1m7-10v1m0 3v1m0 3v1M18 10h3v10"/></svg>
+          Watch city life
+        </a>
       </div>
       <div id="loading">
         <div class="loading-heading"><span id="loading-status" role="status">Reading the map…</span><span id="loading-percent" aria-hidden="true">0%</span></div>
         <progress id="loading-progress" value="0" max="100" aria-label="Loading progress"></progress>
       </div>
     </section>
+    <p class="coordinates"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/></svg> Wisconsin, USA <span>43°04′ N &nbsp; 89°23′ W</span></p>
     <section id="hud" class="hud" aria-label="Exploration controls" hidden>
       <div class="place">
         <div id="mode-label" class="eyebrow"><span></span> WALKING</div>
@@ -185,7 +225,8 @@
   </main>
   <script src="assets/three.min.js"></script>
   <script src="data/madison.js?v=7"></script>
-  <script src="atmosphere.js?v=3"></script>
+  <script src="atmosphere.js?v=4"></script>
+  <script src="optics.js"></script>
   <script src="homes.js?v=5"></script>
   <script src="places.js"></script>
   <script src="landscape.js?v=10"></script>
@@ -193,14 +234,14 @@
   <script src="parking.js?v=3"></script>
   <script src="market.js"></script>
   <script src="storefronts.js?v=3"></script>
-  <script src="pedestrians.js?v=6"></script>
+  <script src="pedestrians.js?v=7"></script>
   <script src="streetscape.js?v=5"></script>
   <script src="navigation.js?v=2"></script>
-  <script src="field-map.js?v=6"></script>
+  <script src="field-map.js?v=7"></script>
   <script src="city.js?v=4"></script>
   <script src="city-ui.js?v=6"></script>
   <script src="city-sound.js"></script>
-  <script src="world.js?v=19"></script>
-  <script src="game.js?v=18"></script>
+  <script src="world.js?v=20"></script>
+  <script src="game.js?v=19"></script>
 </body>
 </html>

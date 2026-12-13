@@ -4,14 +4,14 @@
   const T = THREE;
   const skies = [
     { top:0x3569af, haze:0xb3cbda, glow:0xffebc8, lit:0xfff4db, shade:0x667d9d,
-      direction:[-.54,.64,.36], warmth:0xffedda, ambient:0xc4ddfa, bounce:0x7d7760, sun:2.35, fill:1.38,
-      deep:0x144553, shallow:0x438b81, fog:0xc5d8dd, density:.00036, exposure:1.17 },
-    { top:0x4879a2, haze:0xe5c7af, glow:0xffb071, lit:0xffe4c0, shade:0x89899c,
-      direction:[-.88,.295,-.38], warmth:0xffcf94, ambient:0xc4d7ec, bounce:0x9c8575, sun:2.60, fill:1.20,
-      deep:0x234851, shallow:0x568480, fog:0xd7c0ad, density:.00056, exposure:1.14 },
+      direction:[-.54,.64,.36], warmth:0xffedda, ambient:0xc4ddfa, bounce:0x928672, sun:3.15, fill:1.30,
+      deep:0x075666, shallow:0x43998b, fog:0xb3d1db, density:.00043, exposure:1.10 },
+    { top:0x285083, haze:0xf89f6a, glow:0xff9e47, lit:0xffd5a4, shade:0x836482,
+      direction:[-.425,.122,-.90], warmth:0xffb05d, ambient:0xc4d5eb, bounce:0xc59376, sun:4.45, fill:1.11,
+      deep:0x0c3845, shallow:0x549788, fog:0xe39872, density:.00051, exposure:1.09 },
     { top:0x152f64, haze:0x877fa8, glow:0xff8392, lit:0xd2a3c4, shade:0x42537e,
-      direction:[-.91,.082,-.42], warmth:0x9daeea, ambient:0xa4b6f0, bounce:0x6d5c75, sun:.84, fill:1.05,
-      deep:0x192a4e, shallow:0x526687, fog:0x8583a4, density:.00042, exposure:1.13 }
+      direction:[-.91,.082,-.42], warmth:0xa5c2fa, ambient:0xa9c4ed, bounce:0x776887, sun:.71, fill:1.04,
+      deep:0x0d2540, shallow:0x456683, fog:0x8c6990, density:.00060, exposure:1.02 }
   ];
 
   function cloudTexture() {
@@ -84,9 +84,9 @@
       float toward=max(0.,dot(ray,sun));
       float horizon=exp(-h*9.);
       vec3 color=mix(skyTop,skyHaze,horizon);
-      color+=sunGlow*(pow(toward,7.)*.19+pow(toward,28.)*.26)*(.4+horizon);
-      color+=sunGlow*(pow(toward,125.)*.19+pow(toward,500.)*.18);
-      color+=disc*smoothstep(.99970,.99991,toward)*vec3(3.8,2.65,1.40)*(1.-.64*dusk);
+      color+=sunGlow*(pow(toward,7.)*.19+pow(toward,28.)*.30)*(.34+horizon+sunset*.38);
+      color+=sunGlow*(pow(toward,125.)*.36+pow(toward,550.)*.56)*(1.+sunset*.75);
+      color+=disc*smoothstep(.99976,.99982,toward)*vec3(10.,7.3,3.7)*(1.-dusk);
       return color;
     }
 
@@ -103,13 +103,15 @@
       #ifdef CLOUD_PANORAMA
         vec3 dir=normalize(ray+vec3(viewer.x*.000009,0.,viewer.z*.000009));
         float u=atan(dir.z,dir.x)*.159155+.5+time*.000012;
-        float v=asin(clamp(dir.y,0.,1.))*.63662;
+        float v=pow(asin(clamp(dir.y,0.,1.))*.63662,.76);
         vec3 plate=texture2D(cloudPlate,vec2(u,v)).rgb;
         float cloud=smoothstep(.22,.91,plate.r/max(.025,plate.b));
-        vec3 grade=mix(vec3(.86,.94,1.04),mix(vec3(.84,.84,1.),vec3(1.66,.98,.67),cloud),sunset);
-        grade=mix(grade,mix(vec3(.20,.24,.50),vec3(.60,.37,.52),cloud),dusk);
+        vec3 grade=mix(vec3(.78,.96,1.04),mix(vec3(.57,.62,.79),vec3(1.88,.69,.30),cloud),sunset);
+        grade=mix(grade,mix(vec3(.12,.16,.36),vec3(.52,.24,.39),cloud),dusk);
         float horizon=exp(-max(ray.y,0.)*9.);
-        vec3 photo=mix(plate*grade,skyHaze,horizon*.86);
+        vec3 photo=mix(plate*grade,skyHaze,horizon*.82);
+        photo+=sunset*cloud*vec3(.28,.075,.018)*(1.-horizon);
+        photo+=dusk*exp(-max(ray.y,0.)*12.)*vec3(.23,.045,.031);
         vec3 glow=color-mix(skyTop,skyHaze,horizon);
         return mix(photo,skyTop,smoothstep(.86,1.,v))+glow*(1.-.33*cloud);
       #else
@@ -132,7 +134,56 @@
     }
   `;
 
+  // Bank around the square and the two lakes. Bend the outer wing more
+  // than the shoulder, with a short lag between the downstroke and the tip.
+  function gulls(scene) {
+    const vertices=[];
+    for(const s of [-1,1]) {
+      const rows=[[0,0,-.22,.24],[.17,.055,-.17,.10],[.45,.14,-.18,.052],
+        [.66,.075,-.09,.09],[.92,-.08,.13,.13]];
+      const at=(i,k)=>[s*rows[i][0],rows[i][1],rows[i][k]];
+      for(let i=1;i<rows.length;i++) vertices.push(...at(i-1,2),...at(i-1,3),...at(i,2),
+        ...at(i,2),...at(i,3),...at(i-1,3));
+      vertices.push(0,0,-.35,s*.10,0,.30,0,-.11,.07);
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+    const clock={value:0};
+    const material=new T.MeshBasicMaterial({color:0x48434a,side:T.DoubleSide});
+    material.onBeforeCompile=shader=>{
+      shader.uniforms.seconds=clock;
+      shader.vertexShader='uniform float seconds;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float span=abs(position.x);
+        float phase=seconds*2.3+instanceMatrix[3].y;
+        float flap=smoothstep(-.1,.9,sin(phase*.45));
+        float angle=.58*sin(phase*6.-span*.88)*flap;
+        transformed.y+=span*sin(angle);
+        transformed.x*=cos(angle);
+      `);
+    };
+    const flocks=[[0,0,99,88,7],[370,560,25,107,11],[-1210,-350,24,84,9]];
+    const birds=new T.InstancedMesh(geometry,material,flocks.reduce((n,f)=>n+f[4],0));
+    birds.frustumCulled=false;
+    scene.add(birds);
+    const pose=new T.Object3D();
+    return seconds=>{
+      clock.value=seconds;
+      let index=0;
+      for(const [x,z,h,r,count] of flocks) for(let i=0;i<count;i++) {
+        const a=seconds*8/r+.22+i*.066;
+        const radius=r+12*Math.sin(i*2.1)+4*Math.sin(a*2+i);
+        pose.position.set(x+radius*Math.sin(a),h+Math.sin(i*5.1)*4+Math.sin(a*3+i),z+radius*Math.cos(a));
+        pose.rotation.set(.04,a-Math.PI/2,.24+.15*Math.cos(i+a),'YXZ');
+        pose.updateMatrix();
+        birds.setMatrixAt(index++,pose.matrix);
+      }
+      birds.instanceMatrix.needsUpdate=true;
+    };
+  }
+
   function create(scene,water,bounds,polygons,sky,facades) {
+    const flight=gulls(scene);
     if(sky) sky.wrapS=T.RepeatWrapping;
     const air={
       cloudMap:{value:cloudTexture()}, sun:{value:new T.Vector3()},
@@ -165,7 +216,7 @@
         }
       `
     }));
-    dome.renderOrder=-20;
+    dome.renderOrder=20;
     scene.add(dome);
 
     // A small sky probe gives polished stone, metal and vehicles the same light as the lake.
@@ -233,6 +284,9 @@
           float d=dot(p,vec2(-1.27,.88))+time*2.1;
           vec2 tilt=windField*.040+.043*vec2(.47,.88)*cos(a)*(1.-smoothstep(.5,3.,fwidth(a)))+.025*vec2(-.83,.56)*cos(b)*(1.-smoothstep(.5,3.,fwidth(b)))
             +fineFade*(.019*vec2(.77,.63)*cos(c)+.013*vec2(-.83,.57)*cos(d));
+          vec2 chop=texture2D(cloudMap,p*vec2(.014,.033)+windField*.08+time*.004).rg-.5;
+          float swell=texture2D(cloudMap,p*vec2(.004,.008)-time*.001).r;
+          tilt=tilt*.71+chop*vec2(.135,.23)*(.45+swell);
           vec3 normal=normalize(vec3(tilt.x,1.,tilt.y));
           vec3 reflected=reflect(-eye,normal);
           vec3 reflection=addClouds(airColor(reflected,0.),reflected,cameraPosition);
@@ -246,13 +300,14 @@
           float valid=step(0.,uv.x)*step(uv.x,1.)*step(0.,uv.y)*step(uv.y,1.);
           float bank=texture2D(coast,vec2(uv.x,1.-uv.y)).r*valid;
           vec3 subsurface=mix(deep,shallow,smoothstep(.08,.88,bank)*.70);
-          subsurface*=1.+(cos(a)*.032+sin(b)*.035+rolling*.052);
-          float fresnel=.12+.83*pow(1.-clamp(dot(normal,eye),0.,1.),3.25);
+          subsurface*=.76+swell*.52+rolling*.035;
+          float fresnel=.095+.82*pow(1.-clamp(dot(normal,eye),0.,1.),3.25);
           vec3 color=mix(subsurface,reflection,fresnel);
           vec3 halfDirection=normalize(eye+sun);
           float spec=max(0.,dot(halfDirection,normal));
           float shine=pow(spec,340.)*.77+pow(spec,94.)*.215+pow(spec,30.)*.04;
-          color+=sunlight*shine*(1.09-.78*dusk);
+          float glitter=pow(spec,1750.)*smoothstep(.36,.63,swell+chop.x);
+          color+=sunlight*(shine*1.45+glitter*5.)*(1.09-.98*dusk);
           float shoreline=smoothstep(.46,.93,bank)*smoothstep(.78,.98,cos(b+rolling*1.8))*fineFade;
           color+=cloudLit*shoreline*.085;
           gl_FragColor=vec4(color,1.);
@@ -328,6 +383,7 @@
         return {...mood,sunDirection:air.sun.value};
       },
       render(renderer,camera,seconds,reflections,refresh) {
+        flight(seconds);
         dome.position.copy(camera.position);
         air.time.value=seconds;
         updateReflection(renderer,camera,seconds,reflections,refresh);
