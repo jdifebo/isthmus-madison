@@ -10,6 +10,8 @@ On WebGL 2 devices with floating-point render targets, `optics.js` adds contact 
 
 Choose **Rain** or press **T** to bring a summer shower across the lakes. Clouds move in before the rain starts. The streetlights come on, puddles deepen, and the pavement slowly dries once the shower passes. Try [rain on State Street](https://jdifebo.github.io/isthmus-madison/?watch=state&weather=rain) or add `?weather=rain` to the game URL to start in the rain. Weather is simulated and works offline.
 
+On foot, press **V** or choose the speaker in the controls to hear the city. Listen for wet footsteps as pedestrians raise their umbrellas, duck under a Metro shelter, then board a bus to hear the rain through its roof. Driving adds engine and tire sounds that follow your speed. The audio is synthesized on your device and starts muted.
+
 ## City Watch
 
 Sidewalk sets on State Street and Library Mall, a sketch circle on Capitol Square, and a meetup near Breese Stevens bring people together. Some listeners head to Route A when a set ends. A busy stop holds the bus longer while riders board. At Blair and Paterson, people getting off can gather at the crosswalk and trigger a walk phase that backs up traffic. Some riders set off on foot when the wait gets long. The simulated activities and transit run while you explore.
@@ -38,6 +40,7 @@ Choose **Start game-day arrivals** to send cars to Breese Stevens Field. Amber d
 | Hide or restore the HUD | H |
 | Open City Watch | L |
 | Toggle rain | T |
+| Toggle city sound | V |
 | Return to your current starting point | R |
 | Close a panel or resume play | Esc |
 

@@ -82,7 +82,7 @@
         box(structures,.38,.048,19.4,1.26,.363,0,tactile);
         box(structures,.128,.041,19.35,1.44,.364,0,stripe);
         for(const p of [-5.6,-1.4,2.75]) box(structures,.112,2.64,.112,-1.02,1.65,p,charcoal);
-        box(structures,2.45,.15,9.28,-.26,3.09,-1.45,charcoal);
+        geo.weather.registerRoof(station,box(structures,2.45,.15,9.28,-.26,3.09,-1.45,charcoal));
         box(structures,2.24,.044,9.09,-.26,3.006,-1.45,timber);
         box(structures,.118,.058,7.82,-.25,2.97,-1.45,lamp);
         box(structures,.53,.09,3.27,-.62,.78,-2.25,timber);
@@ -112,7 +112,7 @@
         }
         box(structures,.045,.055,2.82,side*1.78,1.12,9.13,steel);
       }
-      box(structures,3.6,.18,12.25,0,3.24,-1.42,charcoal);
+      geo.weather.registerRoof(station,box(structures,3.6,.18,12.25,0,3.24,-1.42,charcoal));
       box(structures,3.34,.06,11.9,0,3.12,-1.42,timber);
       box(structures,2.47,2.65,.14,0,1.79,-7.05,timber);
       box(structures,.8,.12,4.2,0,.78,-2.49,timber);

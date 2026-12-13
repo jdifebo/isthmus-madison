@@ -20,7 +20,7 @@
       location.replace('Isthmus.html' + location.search + location.hash);
     }
   </script>
-  <link rel="stylesheet" href="style.css?v=17">
+  <link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
   <main id="game" aria-label="Downtown Madison open world">
@@ -120,6 +120,13 @@
         <span id="look-tip">Drag to look</span>
         <span class="flight-hint"><kbd>Space</kbd> Up <kbd>C</kbd> Down</span>
         <button id="reset" type="button"><kbd>R</kbd> Reset</button>
+        <button id="sound-toggle" type="button" title="Toggle city sound (V)" aria-label="City sound" aria-pressed="false" aria-keyshortcuts="V">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-5v16l-5-5H3Z"/>
+            <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+            <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+          </svg>
+        </button>
         <button id="help-toggle" type="button" aria-label="Show all controls" aria-expanded="false">?</button>
       </div>
       <nav class="travel glass" aria-label="Travel mode">
@@ -198,6 +205,7 @@
         <div><dt>Interact / board bus</dt><dd>E</dd></div>
         <div><dt>City Watch</dt><dd>L</dd></div>
         <div><dt>Toggle rain</dt><dd>T</dd></div>
+        <div><dt>Toggle city sound</dt><dd>V</dd></div>
         <div><dt>Take off / land</dt><dd>F</dd></div>
         <div><dt>Hide or restore HUD</dt><dd>H</dd></div>
         <div><dt>Pause map / reset</dt><dd>M or Esc / R</dd></div>
@@ -230,24 +238,24 @@
   </main>
   <script src="assets/three.min.js"></script>
   <script src="data/madison.js?v=7"></script>
-  <script src="weather.js"></script>
+  <script src="weather.js?v=2"></script>
   <script src="atmosphere.js?v=5"></script>
   <script src="optics.js?v=2"></script>
   <script src="homes.js?v=5"></script>
   <script src="places.js"></script>
   <script src="landscape.js?v=10"></script>
-  <script src="traffic.js?v=12"></script>
+  <script src="traffic.js?v=13"></script>
   <script src="parking.js?v=3"></script>
   <script src="market.js"></script>
   <script src="storefronts.js?v=3"></script>
-  <script src="pedestrians.js?v=7"></script>
-  <script src="streetscape.js?v=5"></script>
+  <script src="pedestrians.js?v=8"></script>
+  <script src="streetscape.js?v=6"></script>
   <script src="navigation.js?v=2"></script>
   <script src="field-map.js?v=7"></script>
   <script src="city.js?v=4"></script>
-  <script src="city-ui.js?v=6"></script>
-  <script src="city-sound.js"></script>
-  <script src="world.js?v=21"></script>
-  <script src="game.js?v=20"></script>
+  <script src="city-ui.js?v=7"></script>
+  <script src="city-sound.js?v=2"></script>
+  <script src="world.js?v=22"></script>
+  <script src="game.js?v=21"></script>
 </body>
 </html>

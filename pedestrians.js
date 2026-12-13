@@ -3,6 +3,32 @@
 
   const T=THREE;
 
+  // Individual fabric panels sag between the ribs. Share this geometry
+  // across the crowd, including the scalloped hem and darker seams.
+  function umbrella(geo) {
+    const cloth=geo.batch(),edge=new T.Color(.42,.42,.42),seam=new T.Color(.62,.62,.62);
+    for(let panel=0;panel<8;panel++) {
+      const color=new T.Color().setScalar(panel%2?.84:1);
+      const point=(u,v)=>{
+        const a=(panel+u)*Math.PI/4;
+        const radius=v*(.598-.041*Math.sin(u*Math.PI));
+        return [Math.sin(a)*radius,.245*(1.-v*v)-.033*v*Math.sin(u*Math.PI),Math.cos(a)*radius];
+      };
+      for(let j=0;j<4;j++) {
+        const u=j/4,b=u+.25;
+        for(let k=0;k<3;k++) {
+          const t=k/3,s=(k+1)/3;
+          cloth.quad(point(u,t),point(b,t),point(b,s),point(u,s),color);
+          if(!j) cloth.quad(point(0,t),point(.026,t),point(.026,s),point(0,s),seam);
+        }
+        const left=point(u,1),right=point(b,1);
+        cloth.quad(left,right,[right[0],right[1]-.02,right[2]],[left[0],left[1]-.02,left[2]],edge);
+      }
+    }
+    const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.39});
+    return cloth.mesh(material);
+  }
+
   function sidewalks(geo,shelters) {
     const road=geo.data.roads.filter(([name,kind])=>name==='State Street' && kind===2)
       .flatMap(([, ,width,,points])=>points.slice(1).map((b,i)=>({a:points[i],b,width})));
@@ -157,6 +183,17 @@
     const shade=parts(new T.PlaneGeometry(.95,.66).rotateX(-Math.PI/2),walkers.length,
       new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowInk),transparent:true,depthWrite:false}));
     const motions=[torso,hips,head,hair,legs,arms,extremities,bags,shade,instruments,guitarNecks,detail];
+    const fabric=umbrella(geo);
+    const covers=parts(fabric.geometry,walkers.length,fabric.material);
+    const handles=parts(new T.CylinderGeometry(.009,.012,1.09,7),walkers.length);
+    motions.push(covers,handles);
+    const colors=[0xf15646,0xebac36,0x30788e,0x454576,0x0e676c,0xc82f5a,0x8bafaa,0x384355].map(c=>new T.Color(c));
+    const rain=geo.weather.uniforms.rain;
+    const accessories=geo.random(35741);
+    for(const walker of walkers) {
+      walker.openAt=.06+.51*accessories();
+      if(accessories()<.82) walker.umbrella=colors[Math.floor(accessories()*colors.length)];
+    }
     for(const mesh of motions) if(mesh!==shade) mesh.receiveShadow=true;
     const step=new T.Object3D();
     const bagColor=new T.Color(0x52564e),shoeColor=new T.Color(0x383838);
@@ -251,6 +288,11 @@
         }
         const performing=actor?.phase==='perform';
         const music=performing && (actor.feature==='library'||actor.feature==='state');
+        const cover=performing || !walker.umbrella?0:T.MathUtils.smoothstep(rain.value,walker.openAt,walker.openAt+.25);
+        if(cover>0) {
+          place(covers,.224,1.856+bob,.159,-.093,cover,1,cover,walker.umbrella);
+          place(handles,.224,1.596+bob,.183,-.093,1,1,1,shoeColor);
+        }
         if(music) {
           place(instruments,-.107,1.085,.208,.09,.158,.198,.057,maple);
           place(guitarNecks,.106,1.135,.22,.035,.295,.049,.035,fingerboard);
@@ -266,8 +308,9 @@
           place(legs,side*.093,(kneeY+ankleY)*.5,(kneeZ+ankleZ)*.5,-calf,.89,1.12,.94,walker.trousers);
           place(extremities,side*.093,ankleY-.036,ankleZ+.058,passing*.43,.066,.055,.139,shoeColor);
           const gesture=performing?Math.sin(seconds*3.7+side*.56)*.22:0;
-          const upper=performing?-.32+gesture:stride+.11;
-          const lower=performing?-1.67+gesture:stride-.24;
+          const holding=side>0?cover:0;
+          const upper=performing?-.32+gesture:T.MathUtils.lerp(stride+.11,.11,holding);
+          const lower=performing?-1.67+gesture:T.MathUtils.lerp(stride-.24,-1.94,holding);
           const shoulderY=1.398+bob,elbowY=shoulderY-.274*Math.cos(upper),elbowZ=-.274*Math.sin(upper);
           const handY=elbowY-.27*Math.cos(lower),handZ=elbowZ-.27*Math.sin(lower);
           const reach=side*(performing?.174:.224);

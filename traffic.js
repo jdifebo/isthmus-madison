@@ -1215,7 +1215,7 @@
         y:cabin.y+1.94+Math.sin(cabin.slope)*seatAlong,
         z:cabin.z+cabin.dz*seatAlong-cabin.dx*seatAcross,yaw:Math.atan2(cabin.dx,-cabin.dz),
         direction:route.direction>0?'Eastbound':'Westbound',station:stopped?current.name:null,next:next?.name,
-        final,open,riders:actor.riders?.length || 0};
+        final,open,speed:actor.speed,riders:actor.riders?.length || 0};
     }
 
     function exit() {

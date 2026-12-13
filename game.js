@@ -158,6 +158,7 @@
 
   function setMap(open,redraw=true) {
     expanded=open;
+    syncAudio();
     $('map-card').classList.toggle('expanded',open);
     game.classList.toggle('map-open',open);
     $('map-toggle').setAttribute('aria-expanded',String(open));
@@ -295,6 +296,7 @@
       }
     }
     state=next;
+    syncAudio();
     if(next==='fly') {
       if(previousMode!=='fly' && previousMode!=='intro') groundReturn={x,z,yaw};
       altitude=Math.min(640,Math.max(world.flightFloor(x,z),world.ground(x,z)+(point?.above ?? (point?112:35))));
@@ -588,8 +590,18 @@
       lastHUD=stamp;
       updateHUD();
     }
-    engine.render(seconds,state==='intro'?null:[x,z,state==='fly'?altitude:0],cameraCut,state,reducedMotion.matches);
-    if(state!=='intro') citySound.update(cityUI.read(),player(),engine.buses,engine.city.time());
+    engine.render(seconds,state==='intro'?null:[x,z,state==='fly'?altitude:0],cameraCut,rideView,reducedMotion.matches);
+    if(state!=='intro') {
+      const {rain,shelter,wetness}=engine.weather.uniforms;
+      const listener={...player(),speed:rideView?.speed ?? (state==='fly'?Math.hypot(airX,airZ):speed),
+        stride:Math.floor(walkTime/Math.PI)};
+      citySound.update(cityUI.read(),listener,engine.buses,engine.city.time(),
+        {rain:rain.value,shelter:shelter.value,wetness:wetness.value});
+    }
+  }
+
+  function syncAudio() {
+    citySound.fade(state!=='intro' && !expanded && !document.hidden);
   }
 
   function browseMarket(stall=engine.market?.nearby(x,z)) {
@@ -727,6 +739,7 @@
       if(!event.repeat && modeKeys[key] && !expanded) { selectMode(modeKeys[key]); return; }
       if(!event.repeat && key==='KeyF' && !expanded) { selectMode(state==='fly'?'walk':'fly'); return; }
       if(state==='intro' || expanded) return;
+      if(key==='KeyV' && !event.repeat) { $('sound-toggle').click(); return; }
       if(key==='KeyL' && !event.repeat) {
         game.classList.remove('hud-free');
         $('help').hidden=true;
@@ -759,7 +772,10 @@
     });
     window.addEventListener('keyup',event=>keys.delete(remap[event.code] || event.code));
     window.addEventListener('blur',clearControls);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden) clearControls();});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden) clearControls();
+      syncAudio();
+    });
     engine.canvas.addEventListener('pointerdown',event=>{
       if(state==='intro' || state==='drive' || expanded || event.button!==0 || !$('help').hidden) return;
       pointer={id:event.pointerId,x:event.clientX,y:event.clientY};

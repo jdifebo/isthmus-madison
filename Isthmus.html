@@ -214,6 +214,10 @@ h1, h2, p { margin: 0; }
 .control-bar > span, .control-bar > button { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
 .control-bar > button { padding: 3px 4px; border-radius: 4px; }
 .control-bar kbd { margin: 0; }
+#sound-toggle svg { width: 17px; height: 17px; }
+#sound-toggle[aria-pressed="true"] { color: var(--accent); }
+#sound-toggle[aria-pressed="false"] .audible, #sound-toggle[aria-pressed="true"] .silent { display: none; }
+.help { max-height: calc(100% - 130px); overflow: auto; max-width: calc(100% - 36px); }
 .control-bar .flight-hint { display: none; }
 .flying .control-bar .flight-hint { display: inline-flex; }
 .riding .control-bar .movement-hint, .riding .touch-controls { display: none; }
@@ -407,6 +411,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   .coordinates { display: none; }
 }
 @media (max-width: 560px) {
+  .flying .control-bar .flight-hint { display: none; }
   .wordmark span { display: none; }
   .rail-actions :is(kbd,svg.cycle), .playing .rail-actions svg { display: none; }
   .rail-actions :is(#light,#map-toggle) { gap: 5px; }
@@ -554,6 +559,13 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <span id="look-tip">Drag to look</span>
         <span class="flight-hint"><kbd>Space</kbd> Up <kbd>C</kbd> Down</span>
         <button id="reset" type="button"><kbd>R</kbd> Reset</button>
+        <button id="sound-toggle" type="button" title="Toggle city sound (V)" aria-label="City sound" aria-pressed="false" aria-keyshortcuts="V">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-5v16l-5-5H3Z"/>
+            <path class="silent" d="m16 9 6 6m0-6-6 6"/>
+            <path class="audible" d="M16 8q4 4 0 8m3-11q7 7 0 14"/>
+          </svg>
+        </button>
         <button id="help-toggle" type="button" aria-label="Show all controls" aria-expanded="false">?</button>
       </div>
       <nav class="travel glass" aria-label="Travel mode">
@@ -632,6 +644,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
         <div><dt>Interact / board bus</dt><dd>E</dd></div>
         <div><dt>City Watch</dt><dd>L</dd></div>
         <div><dt>Toggle rain</dt><dd>T</dd></div>
+        <div><dt>Toggle city sound</dt><dd>V</dd></div>
         <div><dt>Take off / land</dt><dd>F</dd></div>
         <div><dt>Hide or restore HUD</dt><dd>H</dd></div>
         <div><dt>Pause map / reset</dt><dd>M or Esc / R</dd></div>
@@ -721,7 +734,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       transparent:true,side:T.DoubleSide,depthWrite:false,uniforms,
       vertexShader:`
         attribute vec4 seed;
-        uniform float rainClock, rain, shelter, night;
+        uniform float rainClock, rain;
+        uniform vec4 roof;
+        uniform vec3 roofSize;
         varying float fade;
         varying vec2 streak;
         void main() {
@@ -731,8 +746,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           vec3 travel=vec3(2.7*rainClock-.7*gust,-speed*rainClock,1.2*rainClock);
           vec3 offset=mod(seed.xyz*size+travel-cameraPosition,size)-size*.5;
           float d=length(offset);
-          float inner=mix(.65,3.7,shelter);
-          fade=smoothstep(inner,inner+1.3,d)*(1.-smoothstep(size*.29,size*.49,d));
+          fade=smoothstep(.65,1.95,d)*(1.-smoothstep(size*.29,size*.49,d));
+          vec3 world=cameraPosition+offset;
+          vec2 rel=world.xz-roof.xy;
+          vec2 local=abs(vec2(dot(rel,roof.zw),dot(rel,vec2(roof.w,-roof.z))));
+          if(world.y<roofSize.z && all(lessThan(local,roofSize.xy))) fade=0.;
           fade*=smoothstep(seed.w*.67,seed.w*.67+.30,rain)*(.12+seed.y*.25);
           vec3 velocity=vec3(2.7-cos(rainClock*1.45+seed.z*2.),-speed,1.2);
           vec3 tail=mat3(viewMatrix)*velocity;
@@ -770,10 +788,39 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     let target=Number(initial),cover=target;
     const uniforms={
       rain:{value:target},rainClock:{value:0},wetness:{value:target},
-      shelter:{value:0},night:{value:0},overcast:{value:target}
+      shelter:{value:0},night:{value:0},overcast:{value:target},
+      roof:{value:new T.Vector4()},roofSize:{value:new T.Vector3()}
     };
     const drops=rainfall(scene,random,uniforms);
     const muted=new T.Color(0xabc5e4),stormFog=[0x8498ad,0x776f81,0x384967].map(c=>new T.Color(c));
+    const roofs=[];
+    function registerRoof(station,canopy) {
+      const center=canopy.getWorldPosition(new T.Vector3());
+      const {width,depth}=canopy.geometry.parameters;
+      roofs.push({center,width,depth,dx:Math.sin(station.rotation.y),dz:Math.cos(station.rotation.y)});
+    }
+    function shelterAt(camera,ride) {
+      const {x,y,z}=camera.position;
+      const roof=uniforms.roof.value,size=uniforms.roofSize.value;
+      if(ride) {
+        // Match the offset seat in the front section of the articulated bus.
+        const dx=Math.sin(ride.yaw),dz=-Math.cos(ride.yaw);
+        roof.set(x+dx*1.43+dz*.63,z+dz*1.43-dx*.63,dx,dz);
+        size.set(5.1,1.27,y+1.1);
+        return 1;
+      }
+      let best=32*32,covered=false;
+      size.set(0,0,0);
+      for(const {center,width,depth,dx,dz} of roofs) {
+        const a=x-center.x,b=z-center.z,d=a*a+b*b;
+        if(d>=best) continue;
+        best=d;
+        roof.set(center.x,center.z,dx,dz);
+        size.set(depth*.5,width*.5,center.y);
+        covered=y<center.y && Math.abs(a*dx+b*dz)<size.x && Math.abs(a*dz-b*dx)<size.y;
+      }
+      return covered?.68:0;
+    }
     function advance(dt,reduced,instant,shelter) {
       const step=Math.min(.35,Math.max(0,dt));
       const previous=cover;
@@ -799,7 +846,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       scene.fog.density=mood.density+t*.00108;
       evening.value=[0,.29,.92][i]+t*[.34,.36,.08][i];
     }
-    return {uniforms,advance,light,setRain(enabled){target=Number(enabled);}};
+    return {uniforms,advance,light,registerRoof,shelterAt,setRain(enabled){target=Number(enabled);}};
   }
 
   window.MadisonWeather={create};
@@ -4167,7 +4214,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         y:cabin.y+1.94+Math.sin(cabin.slope)*seatAlong,
         z:cabin.z+cabin.dz*seatAlong-cabin.dx*seatAcross,yaw:Math.atan2(cabin.dx,-cabin.dz),
         direction:route.direction>0?'Eastbound':'Westbound',station:stopped?current.name:null,next:next?.name,
-        final,open,riders:actor.riders?.length || 0};
+        final,open,speed:actor.speed,riders:actor.riders?.length || 0};
     }
 
     function exit() {
@@ -4814,6 +4861,32 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   const T=THREE;
 
+  // Individual fabric panels sag between the ribs. Share this geometry
+  // across the crowd, including the scalloped hem and darker seams.
+  function umbrella(geo) {
+    const cloth=geo.batch(),edge=new T.Color(.42,.42,.42),seam=new T.Color(.62,.62,.62);
+    for(let panel=0;panel<8;panel++) {
+      const color=new T.Color().setScalar(panel%2?.84:1);
+      const point=(u,v)=>{
+        const a=(panel+u)*Math.PI/4;
+        const radius=v*(.598-.041*Math.sin(u*Math.PI));
+        return [Math.sin(a)*radius,.245*(1.-v*v)-.033*v*Math.sin(u*Math.PI),Math.cos(a)*radius];
+      };
+      for(let j=0;j<4;j++) {
+        const u=j/4,b=u+.25;
+        for(let k=0;k<3;k++) {
+          const t=k/3,s=(k+1)/3;
+          cloth.quad(point(u,t),point(b,t),point(b,s),point(u,s),color);
+          if(!j) cloth.quad(point(0,t),point(.026,t),point(.026,s),point(0,s),seam);
+        }
+        const left=point(u,1),right=point(b,1);
+        cloth.quad(left,right,[right[0],right[1]-.02,right[2]],[left[0],left[1]-.02,left[2]],edge);
+      }
+    }
+    const material=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.39});
+    return cloth.mesh(material);
+  }
+
   function sidewalks(geo,shelters) {
     const road=geo.data.roads.filter(([name,kind])=>name==='State Street' && kind===2)
       .flatMap(([, ,width,,points])=>points.slice(1).map((b,i)=>({a:points[i],b,width})));
@@ -4968,6 +5041,17 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const shade=parts(new T.PlaneGeometry(.95,.66).rotateX(-Math.PI/2),walkers.length,
       new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowInk),transparent:true,depthWrite:false}));
     const motions=[torso,hips,head,hair,legs,arms,extremities,bags,shade,instruments,guitarNecks,detail];
+    const fabric=umbrella(geo);
+    const covers=parts(fabric.geometry,walkers.length,fabric.material);
+    const handles=parts(new T.CylinderGeometry(.009,.012,1.09,7),walkers.length);
+    motions.push(covers,handles);
+    const colors=[0xf15646,0xebac36,0x30788e,0x454576,0x0e676c,0xc82f5a,0x8bafaa,0x384355].map(c=>new T.Color(c));
+    const rain=geo.weather.uniforms.rain;
+    const accessories=geo.random(35741);
+    for(const walker of walkers) {
+      walker.openAt=.06+.51*accessories();
+      if(accessories()<.82) walker.umbrella=colors[Math.floor(accessories()*colors.length)];
+    }
     for(const mesh of motions) if(mesh!==shade) mesh.receiveShadow=true;
     const step=new T.Object3D();
     const bagColor=new T.Color(0x52564e),shoeColor=new T.Color(0x383838);
@@ -5062,6 +5146,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         }
         const performing=actor?.phase==='perform';
         const music=performing && (actor.feature==='library'||actor.feature==='state');
+        const cover=performing || !walker.umbrella?0:T.MathUtils.smoothstep(rain.value,walker.openAt,walker.openAt+.25);
+        if(cover>0) {
+          place(covers,.224,1.856+bob,.159,-.093,cover,1,cover,walker.umbrella);
+          place(handles,.224,1.596+bob,.183,-.093,1,1,1,shoeColor);
+        }
         if(music) {
           place(instruments,-.107,1.085,.208,.09,.158,.198,.057,maple);
           place(guitarNecks,.106,1.135,.22,.035,.295,.049,.035,fingerboard);
@@ -5077,8 +5166,9 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           place(legs,side*.093,(kneeY+ankleY)*.5,(kneeZ+ankleZ)*.5,-calf,.89,1.12,.94,walker.trousers);
           place(extremities,side*.093,ankleY-.036,ankleZ+.058,passing*.43,.066,.055,.139,shoeColor);
           const gesture=performing?Math.sin(seconds*3.7+side*.56)*.22:0;
-          const upper=performing?-.32+gesture:stride+.11;
-          const lower=performing?-1.67+gesture:stride-.24;
+          const holding=side>0?cover:0;
+          const upper=performing?-.32+gesture:T.MathUtils.lerp(stride+.11,.11,holding);
+          const lower=performing?-1.67+gesture:T.MathUtils.lerp(stride-.24,-1.94,holding);
           const shoulderY=1.398+bob,elbowY=shoulderY-.274*Math.cos(upper),elbowZ=-.274*Math.sin(upper);
           const handY=elbowY-.27*Math.cos(lower),handZ=elbowZ-.27*Math.sin(lower);
           const reach=side*(performing?.174:.224);
@@ -5185,7 +5275,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         box(structures,.38,.048,19.4,1.26,.363,0,tactile);
         box(structures,.128,.041,19.35,1.44,.364,0,stripe);
         for(const p of [-5.6,-1.4,2.75]) box(structures,.112,2.64,.112,-1.02,1.65,p,charcoal);
-        box(structures,2.45,.15,9.28,-.26,3.09,-1.45,charcoal);
+        geo.weather.registerRoof(station,box(structures,2.45,.15,9.28,-.26,3.09,-1.45,charcoal));
         box(structures,2.24,.044,9.09,-.26,3.006,-1.45,timber);
         box(structures,.118,.058,7.82,-.25,2.97,-1.45,lamp);
         box(structures,.53,.09,3.27,-.62,.78,-2.25,timber);
@@ -5215,7 +5305,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         }
         box(structures,.045,.055,2.82,side*1.78,1.12,9.13,steel);
       }
-      box(structures,3.6,.18,12.25,0,3.24,-1.42,charcoal);
+      geo.weather.registerRoof(station,box(structures,3.6,.18,12.25,0,3.24,-1.42,charcoal));
       box(structures,3.34,.06,11.9,0,3.12,-1.42,timber);
       box(structures,2.47,2.65,.14,0,1.79,-7.05,timber);
       box(structures,.8,.12,4.2,0,.78,-2.49,timber);
@@ -6461,10 +6551,12 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       const active=await sound.toggle(),button=$('city-sound');
       button.textContent=active?'Sound on':'Sound off';
       button.setAttribute('aria-pressed',String(active));
+      $('sound-toggle').setAttribute('aria-pressed',String(active));
     }
     $('city-toggle').addEventListener('click',()=>toggle());
     $('city-close').addEventListener('click',()=>toggle(false));
     $('city-sound').addEventListener('click',toggleSound);
+    $('sound-toggle').addEventListener('click',toggleSound);
     return {read,toggle,update,mapRows,trafficRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
   }
   window.MadisonCityUI={create,estimateText};
@@ -6479,13 +6571,95 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
   const rate=.285;
   const hz=n=>440*2**((n-69)/12);
 
+  // All sound is synthesized locally. Loop independent stereo noise channels
+  // for the continuous layers, with short transients for steps and raindrops.
+  function environment(audio,output) {
+    const rate=audio.sampleRate;
+    const noise=audio.createBuffer(2,rate*5,rate);
+    const rain=audio.createBuffer(2,rate*7,rate);
+    for(let side=0;side<2;side++) {
+      const samples=noise.getChannelData(side);
+      for(let i=0;i<samples.length;i++) samples[i]=Math.random()*2-1;
+      const drops=rain.getChannelData(side);
+      for(let n=0;n<2700;n++) {
+        const start=Math.floor(Math.random()*drops.length);
+        const amplitude=.04+.25*Math.random()**4;
+        const frequency=550+Math.random()*4350;
+        for(let i=0;i<rate*.034;i++) {
+          const t=i/rate;
+          drops[(start+i)%drops.length]+=amplitude*Math.exp(-182*t)*
+            (Math.sin(2*Math.PI*frequency*t*(1.+t*8))+.72*samples[i+n]);
+        }
+      }
+    }
+
+    function layer(buffer,type,frequency) {
+      const src=audio.createBufferSource(),eq=audio.createBiquadFilter(),amp=audio.createGain();
+      src.buffer=buffer;
+      src.loop=true;
+      eq.type=type;
+      eq.frequency.value=frequency;
+      eq.Q.value=.54;
+      amp.gain.value=0;
+      src.connect(eq).connect(amp).connect(output);
+      src.start(0,Math.random()*4);
+      return (level,hz=frequency)=>{
+        amp.gain.setTargetAtTime(level,audio.currentTime,.14);
+        eq.frequency.setTargetAtTime(hz,audio.currentTime,.17);
+      };
+    }
+    const air=layer(noise,'lowpass',215);
+    const wash=layer(noise,'bandpass',2300);
+    const patter=layer(rain,'lowpass',6800);
+    const tires=layer(noise,'bandpass',860);
+    const engine=audio.createOscillator(),motor=audio.createGain();
+    engine.setPeriodicWave(audio.createPeriodicWave(new Float32Array(7),new Float32Array([0,.75,.38,.13,.21,.08,.042])));
+    motor.gain.value=0;
+    engine.connect(motor).connect(output);
+    engine.start();
+    let previousStep=-1;
+    function step(wet) {
+      const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),level=audio.createGain();
+      const now=audio.currentTime;
+      source.buffer=noise;
+      filter.type='lowpass';
+      filter.frequency.setValueAtTime(860+wet*2800,now);
+      filter.frequency.exponentialRampToValueAtTime(140,now+.095);
+      level.gain.setValueAtTime(.0001,now);
+      level.gain.linearRampToValueAtTime(.19,now+.009);
+      level.gain.exponentialRampToValueAtTime(.0001,now+.14);
+      source.connect(filter).connect(level).connect(output);
+      source.start(now,Math.random()*4,.15);
+      source.onended=()=>{source.disconnect();filter.disconnect();level.disconnect();};
+    }
+    return (player,conditions)=>{
+      const {rain,wetness,shelter}=conditions;
+      const {mode,speed,stride}=player;
+      const pace=Math.abs(speed);
+      const drive=mode==='drive',cabin=mode==='ride';
+      const enclosure=drive?.45:shelter;
+      const breeze=.83+.17*Math.sin(audio.currentTime*.94);
+      air((.067+.13*rain+.0016*pace)*breeze,player.flying?410:185);
+      wash(.092*rain*breeze,2700-2250*enclosure);
+      patter(rain*(.43+enclosure*.20),7300-5640*enclosure);
+      tires((drive || cabin)?Math.min(1,pace/18)*(.04+.086*wetness):0,640+wetness*1020);
+      motor.gain.setTargetAtTime(drive?.046:cabin?.021:0,audio.currentTime,.12);
+      engine.frequency.setTargetAtTime(drive?43+pace*3.6:69+pace*1.9,audio.currentTime,.09);
+      if(mode==='walk' && stride!==previousStep && previousStep>=0) step(wetness);
+      previousStep=mode==='walk'?stride:-1;
+    };
+  }
+
   function create() {
-    let context,volume,active=false,beat=-1,beep=-1,lastCoach=0;
+    let context,volume,ambient,active=false,beat=-1,beep=-1,lastCoach=0;
+    const fade=playing=>{
+      if(volume) volume.gain.setTargetAtTime(active && playing?.52:0,context.currentTime,.06);
+    };
     async function toggle() {
       try {
         if(active) {
           active=false;
-          volume.gain.setTargetAtTime(0,context.currentTime,.035);
+          fade(false);
           return false;
         }
         if(!context) {
@@ -6495,10 +6669,11 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
           volume=context.createGain();
           volume.gain.value=0;
           volume.connect(context.destination);
+          ambient=environment(context,volume);
         }
         await context.resume();
         active=context.state==='running';
-        if(active) volume.gain.setTargetAtTime(.52,context.currentTime,.065);
+        fade(true);
       } catch { active=false; }
       return active;
     }
@@ -6525,8 +6700,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       oscillator.stop(now+duration+.025);
     }
 
-    function update(snapshot,player,buses,age) {
-      if(!active || context.state!=='running' || !snapshot || player.flying) return;
+    function update(snapshot,player,buses,age,conditions) {
+      if(!active || context.state!=='running') return;
+      ambient(player,conditions);
+      if(!snapshot || player.flying) return;
       const {x,z,yaw}=player;
       const distance=row=>Math.hypot(row.x-x,row.z-z);
       const panning=row=>Math.max(-.87,Math.min(.87,((row.x-x)*Math.cos(yaw)+(row.z-z)*Math.sin(yaw))/Math.max(7,distance(row))));
@@ -6558,7 +6735,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       }
     }
 
-    return {update,toggle};
+    return {update,toggle,fade};
   }
 
   window.MadisonCitySound={create};
@@ -8107,7 +8284,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     const paving=pavingMaterial.bind(null,weather);
     const stencils=asphalt(scene,layout.signals,paving);
     const data=D;
-    const geo={data,ground,nearestRoad,inBuilding,onWater,random,clamp,batch,box,cylinder,mergeLandmark,
+    const geo={data,weather,ground,nearestRoad,inBuilding,onWater,random,clamp,batch,box,cylinder,mergeLandmark,
       area,center,bounds,inPolygon,indexGrid,segmentDistance,chunkedBatch,triangulate,roofLevels,pavingMaterial:paving,fill,
       streetCandidates:(x,z)=>roadGrid.at(x,z)};
     const streets=MadisonStreetscape.create(scene,{...layout,stencils},geo,wind);
@@ -8178,10 +8355,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
         city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null));
         traffic.advance(time,player);
       },platforms:layout.stops,
-      rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false,mode='intro',instant=false) {
+      rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false,ride=null,instant=false) {
       const elapsed=lastFrame?seconds-lastFrame:0;
       lastFrame=seconds;
-      if(weather.advance(elapsed,reducedDetail,instant,Number(mode==='ride'))) lightWeather();
+      if(weather.advance(elapsed,reducedDetail,instant,weather.shelterAt(camera,ride))) lightWeather();
       if(elapsed>0 && elapsed<1 && !cameraCut) frameTime=mix(frameTime,Math.min(.2,elapsed),.10);
       if(!software) {
         if(frameTime>.065) reducedDetail=true;
@@ -8408,6 +8585,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
 
   function setMap(open,redraw=true) {
     expanded=open;
+    syncAudio();
     $('map-card').classList.toggle('expanded',open);
     game.classList.toggle('map-open',open);
     $('map-toggle').setAttribute('aria-expanded',String(open));
@@ -8545,6 +8723,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       }
     }
     state=next;
+    syncAudio();
     if(next==='fly') {
       if(previousMode!=='fly' && previousMode!=='intro') groundReturn={x,z,yaw};
       altitude=Math.min(640,Math.max(world.flightFloor(x,z),world.ground(x,z)+(point?.above ?? (point?112:35))));
@@ -8838,8 +9017,18 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       lastHUD=stamp;
       updateHUD();
     }
-    engine.render(seconds,state==='intro'?null:[x,z,state==='fly'?altitude:0],cameraCut,state,reducedMotion.matches);
-    if(state!=='intro') citySound.update(cityUI.read(),player(),engine.buses,engine.city.time());
+    engine.render(seconds,state==='intro'?null:[x,z,state==='fly'?altitude:0],cameraCut,rideView,reducedMotion.matches);
+    if(state!=='intro') {
+      const {rain,shelter,wetness}=engine.weather.uniforms;
+      const listener={...player(),speed:rideView?.speed ?? (state==='fly'?Math.hypot(airX,airZ):speed),
+        stride:Math.floor(walkTime/Math.PI)};
+      citySound.update(cityUI.read(),listener,engine.buses,engine.city.time(),
+        {rain:rain.value,shelter:shelter.value,wetness:wetness.value});
+    }
+  }
+
+  function syncAudio() {
+    citySound.fade(state!=='intro' && !expanded && !document.hidden);
   }
 
   function browseMarket(stall=engine.market?.nearby(x,z)) {
@@ -8977,6 +9166,7 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
       if(!event.repeat && modeKeys[key] && !expanded) { selectMode(modeKeys[key]); return; }
       if(!event.repeat && key==='KeyF' && !expanded) { selectMode(state==='fly'?'walk':'fly'); return; }
       if(state==='intro' || expanded) return;
+      if(key==='KeyV' && !event.repeat) { $('sound-toggle').click(); return; }
       if(key==='KeyL' && !event.repeat) {
         game.classList.remove('hud-free');
         $('help').hidden=true;
@@ -9009,7 +9199,10 @@ window.MADISON = {"origin":[-89.38412,43.07469],"meters":[81315.2565613432,11113
     });
     window.addEventListener('keyup',event=>keys.delete(remap[event.code] || event.code));
     window.addEventListener('blur',clearControls);
-    document.addEventListener('visibilitychange',()=>{if(document.hidden) clearControls();});
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden) clearControls();
+      syncAudio();
+    });
     engine.canvas.addEventListener('pointerdown',event=>{
       if(state==='intro' || state==='drive' || expanded || event.button!==0 || !$('help').hidden) return;
       pointer={id:event.pointerId,x:event.clientX,y:event.clientY};

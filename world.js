@@ -1539,7 +1539,7 @@
     const paving=pavingMaterial.bind(null,weather);
     const stencils=asphalt(scene,layout.signals,paving);
     const data=D;
-    const geo={data,ground,nearestRoad,inBuilding,onWater,random,clamp,batch,box,cylinder,mergeLandmark,
+    const geo={data,weather,ground,nearestRoad,inBuilding,onWater,random,clamp,batch,box,cylinder,mergeLandmark,
       area,center,bounds,inPolygon,indexGrid,segmentDistance,chunkedBatch,triangulate,roofLevels,pavingMaterial:paving,fill,
       streetCandidates:(x,z)=>roadGrid.at(x,z)};
     const streets=MadisonStreetscape.create(scene,{...layout,stencils},geo,wind);
@@ -1610,10 +1610,10 @@
         city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null));
         traffic.advance(time,player);
       },platforms:layout.stops,
-      rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false,mode='intro',instant=false) {
+      rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false,ride=null,instant=false) {
       const elapsed=lastFrame?seconds-lastFrame:0;
       lastFrame=seconds;
-      if(weather.advance(elapsed,reducedDetail,instant,Number(mode==='ride'))) lightWeather();
+      if(weather.advance(elapsed,reducedDetail,instant,weather.shelterAt(camera,ride))) lightWeather();
       if(elapsed>0 && elapsed<1 && !cameraCut) frameTime=mix(frameTime,Math.min(.2,elapsed),.10);
       if(!software) {
         if(frameTime>.065) reducedDetail=true;

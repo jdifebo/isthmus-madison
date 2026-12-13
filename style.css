@@ -191,6 +191,10 @@ h1, h2, p { margin: 0; }
 .control-bar > span, .control-bar > button { display: inline-flex; gap: 5px; align-items: center; white-space: nowrap; }
 .control-bar > button { padding: 3px 4px; border-radius: 4px; }
 .control-bar kbd { margin: 0; }
+#sound-toggle svg { width: 17px; height: 17px; }
+#sound-toggle[aria-pressed="true"] { color: var(--accent); }
+#sound-toggle[aria-pressed="false"] .audible, #sound-toggle[aria-pressed="true"] .silent { display: none; }
+.help { max-height: calc(100% - 130px); overflow: auto; max-width: calc(100% - 36px); }
 .control-bar .flight-hint { display: none; }
 .flying .control-bar .flight-hint { display: inline-flex; }
 .riding .control-bar .movement-hint, .riding .touch-controls { display: none; }
@@ -384,6 +388,7 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   .coordinates { display: none; }
 }
 @media (max-width: 560px) {
+  .flying .control-bar .flight-hint { display: none; }
   .wordmark span { display: none; }
   .rail-actions :is(kbd,svg.cycle), .playing .rail-actions svg { display: none; }
   .rail-actions :is(#light,#map-toggle) { gap: 5px; }

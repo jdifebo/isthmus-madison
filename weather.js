@@ -18,7 +18,9 @@
       transparent:true,side:T.DoubleSide,depthWrite:false,uniforms,
       vertexShader:`
         attribute vec4 seed;
-        uniform float rainClock, rain, shelter, night;
+        uniform float rainClock, rain;
+        uniform vec4 roof;
+        uniform vec3 roofSize;
         varying float fade;
         varying vec2 streak;
         void main() {
@@ -28,8 +30,11 @@
           vec3 travel=vec3(2.7*rainClock-.7*gust,-speed*rainClock,1.2*rainClock);
           vec3 offset=mod(seed.xyz*size+travel-cameraPosition,size)-size*.5;
           float d=length(offset);
-          float inner=mix(.65,3.7,shelter);
-          fade=smoothstep(inner,inner+1.3,d)*(1.-smoothstep(size*.29,size*.49,d));
+          fade=smoothstep(.65,1.95,d)*(1.-smoothstep(size*.29,size*.49,d));
+          vec3 world=cameraPosition+offset;
+          vec2 rel=world.xz-roof.xy;
+          vec2 local=abs(vec2(dot(rel,roof.zw),dot(rel,vec2(roof.w,-roof.z))));
+          if(world.y<roofSize.z && all(lessThan(local,roofSize.xy))) fade=0.;
           fade*=smoothstep(seed.w*.67,seed.w*.67+.30,rain)*(.12+seed.y*.25);
           vec3 velocity=vec3(2.7-cos(rainClock*1.45+seed.z*2.),-speed,1.2);
           vec3 tail=mat3(viewMatrix)*velocity;
@@ -67,10 +72,39 @@
     let target=Number(initial),cover=target;
     const uniforms={
       rain:{value:target},rainClock:{value:0},wetness:{value:target},
-      shelter:{value:0},night:{value:0},overcast:{value:target}
+      shelter:{value:0},night:{value:0},overcast:{value:target},
+      roof:{value:new T.Vector4()},roofSize:{value:new T.Vector3()}
     };
     const drops=rainfall(scene,random,uniforms);
     const muted=new T.Color(0xabc5e4),stormFog=[0x8498ad,0x776f81,0x384967].map(c=>new T.Color(c));
+    const roofs=[];
+    function registerRoof(station,canopy) {
+      const center=canopy.getWorldPosition(new T.Vector3());
+      const {width,depth}=canopy.geometry.parameters;
+      roofs.push({center,width,depth,dx:Math.sin(station.rotation.y),dz:Math.cos(station.rotation.y)});
+    }
+    function shelterAt(camera,ride) {
+      const {x,y,z}=camera.position;
+      const roof=uniforms.roof.value,size=uniforms.roofSize.value;
+      if(ride) {
+        // Match the offset seat in the front section of the articulated bus.
+        const dx=Math.sin(ride.yaw),dz=-Math.cos(ride.yaw);
+        roof.set(x+dx*1.43+dz*.63,z+dz*1.43-dx*.63,dx,dz);
+        size.set(5.1,1.27,y+1.1);
+        return 1;
+      }
+      let best=32*32,covered=false;
+      size.set(0,0,0);
+      for(const {center,width,depth,dx,dz} of roofs) {
+        const a=x-center.x,b=z-center.z,d=a*a+b*b;
+        if(d>=best) continue;
+        best=d;
+        roof.set(center.x,center.z,dx,dz);
+        size.set(depth*.5,width*.5,center.y);
+        covered=y<center.y && Math.abs(a*dx+b*dz)<size.x && Math.abs(a*dz-b*dx)<size.y;
+      }
+      return covered?.68:0;
+    }
     function advance(dt,reduced,instant,shelter) {
       const step=Math.min(.35,Math.max(0,dt));
       const previous=cover;
@@ -96,7 +130,7 @@
       scene.fog.density=mood.density+t*.00108;
       evening.value=[0,.29,.92][i]+t*[.34,.36,.08][i];
     }
-    return {uniforms,advance,light,setRain(enabled){target=Number(enabled);}};
+    return {uniforms,advance,light,registerRoof,shelterAt,setRain(enabled){target=Number(enabled);}};
   }
 
   window.MadisonWeather={create};

@@ -124,10 +124,12 @@
       const active=await sound.toggle(),button=$('city-sound');
       button.textContent=active?'Sound on':'Sound off';
       button.setAttribute('aria-pressed',String(active));
+      $('sound-toggle').setAttribute('aria-pressed',String(active));
     }
     $('city-toggle').addEventListener('click',()=>toggle());
     $('city-close').addEventListener('click',()=>toggle(false));
     $('city-sound').addEventListener('click',toggleSound);
+    $('sound-toggle').addEventListener('click',toggleSound);
     return {read,toggle,update,mapRows,trafficRows,visible:()=>!watch.hidden,notify:message=>{if(message) {toast(message);render(true);}}};
   }
   window.MadisonCityUI={create,estimateText};
