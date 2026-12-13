@@ -76,7 +76,7 @@
     uniform sampler2D cloudMap;
     uniform sampler2D cloudPlate;
     uniform vec3 skyTop, skyHaze, sunGlow, cloudLit, cloudShade, sun, sunlight;
-    uniform float time, dusk, sunset;
+    uniform float time, dusk, sunset, overcast;
     uniform vec3 horizonColor;
 
     vec3 airColor(vec3 ray, float disc) {
@@ -99,7 +99,7 @@
       return vec2(packed*.71+detail*.22+edge*.07,detail);
     }
 
-    vec3 addClouds(vec3 color, vec3 ray, vec3 viewer) {
+    vec3 fairSky(vec3 color, vec3 ray, vec3 viewer) {
       #ifdef CLOUD_PANORAMA
         vec3 dir=normalize(ray+vec3(viewer.x*.000009,0.,viewer.z*.000009));
         float u=atan(dir.z,dir.x)*.159155+.5+time*.000012;
@@ -131,6 +131,26 @@
       float feather=smoothstep(.59,.75,veil)*smoothstep(.09,.28,y)*.18;
       return mix(color,cloudLit,feather*(1.-body));
       #endif
+    }
+
+    vec3 addClouds(vec3 color, vec3 ray, vec3 viewer) {
+      vec3 clear=fairSky(color,ray,viewer);
+      if(overcast<.001) return clear;
+      // Project the low deck onto a curved sky instead of stretching it
+      // infinitely at the horizon. A second layer travels with the wind.
+      float h=max(0.,ray.y);
+      vec2 uv=(viewer.xz+ray.xz*max(160.,970.-viewer.y)/(h+.13))*.00011;
+      uv-=time*vec2(.0011,.00046);
+      vec2 billow=cloudDensity(uv);
+      float turbulence=cloudDensity(uv*2.44-vec2(time*.0006,.36)).x;
+      float mass=smoothstep(.23,.78,billow.x*.74+turbulence*.26);
+      float front=smoothstep(.02,.94,overcast+(mass-.5)*.65);
+      float opening=pow(max(0.,dot(sun,ray)),12.)*(1.-mass);
+      vec3 storm=mix(vec3(.27,.35,.44),vec3(.027,.047,.093),mass);
+      storm*=1.-dusk*.71-sunset*.37;
+      storm+=mix(vec3(.21,.24,.26),vec3(.61,.25,.09),sunset)*opening*(1.-dusk*.88);
+      storm=mix(horizonColor,storm,smoothstep(.015,.35,h));
+      return mix(clear,storm,front);
     }
   `;
 
@@ -182,7 +202,7 @@
     };
   }
 
-  function create(scene,water,bounds,polygons,sky,facades) {
+  function create(scene,water,bounds,polygons,sky,facades,weather) {
     const flight=gulls(scene);
     if(sky) sky.wrapS=T.RepeatWrapping;
     const air={
@@ -190,7 +210,7 @@
       cloudPlate:{value:sky},sunset:{value:0},horizonColor:{value:new T.Color()},
       skyTop:{value:new T.Color()}, skyHaze:{value:new T.Color()}, sunGlow:{value:new T.Color()},
       cloudLit:{value:new T.Color()}, cloudShade:{value:new T.Color()}, sunlight:{value:new T.Color()},
-      time:{value:0}, dusk:{value:0}
+      time:{value:0}, dusk:{value:0},overcast:weather.uniforms.overcast
     };
     const dome=new T.Mesh(new T.SphereGeometry(7750,30,20),new T.ShaderMaterial({
       uniforms:air, defines:sky?{CLOUD_PANORAMA:1}:{}, side:T.BackSide, depthWrite:false,
@@ -286,7 +306,7 @@
             +fineFade*(.019*vec2(.77,.63)*cos(c)+.013*vec2(-.83,.57)*cos(d));
           vec2 chop=texture2D(cloudMap,p*vec2(.014,.033)+windField*.08+time*.004).rg-.5;
           float swell=texture2D(cloudMap,p*vec2(.004,.008)-time*.001).r;
-          tilt=tilt*.71+chop*vec2(.135,.23)*(.45+swell);
+          tilt=(tilt*.71+chop*vec2(.135,.23)*(.45+swell))*(1.+overcast*.84);
           vec3 normal=normalize(vec3(tilt.x,1.,tilt.y));
           vec3 reflected=reflect(-eye,normal);
           vec3 reflection=addClouds(airColor(reflected,0.),reflected,cameraPosition);
@@ -307,7 +327,7 @@
           float spec=max(0.,dot(halfDirection,normal));
           float shine=pow(spec,340.)*.77+pow(spec,94.)*.215+pow(spec,30.)*.04;
           float glitter=pow(spec,1750.)*smoothstep(.36,.63,swell+chop.x);
-          color+=sunlight*(shine*1.45+glitter*5.)*(1.09-.98*dusk);
+          color+=sunlight*(shine*1.45+glitter*5.)*(1.09-.98*dusk)*(1.-overcast);
           float shoreline=smoothstep(.46,.93,bank)*smoothstep(.78,.98,cos(b+rolling*1.8))*fineFade;
           color+=cloudLit*shoreline*.085;
           gl_FragColor=vec4(color,1.);
@@ -372,17 +392,20 @@
         air.dusk.value=index===2?1:0;
         air.sunset.value=index===1?1:0;
         air.horizonColor.value.set(mood.fog);
+        // Cache one probe per time of day, independent of transition progress.
         if(!probes[index]) {
           const target=new T.WebGLCubeRenderTarget(64);
           const camera=new T.CubeCamera(.1,16,target);
+          probeMaterial.uniforms.overcast={value:0};
           camera.update(renderer,probeScene);
           probes[index]=target;
         }
         scene.environment=probes[index].texture;
         last=-Infinity;
-        return {...mood,sunDirection:air.sun.value};
+        return {...mood,index,sunDirection:air.sun.value};
       },
       render(renderer,camera,seconds,reflections,refresh) {
+        air.horizonColor.value.copy(scene.fog.color);
         flight(seconds);
         dome.position.copy(camera.position);
         air.time.value=seconds;

@@ -13,7 +13,7 @@
     varying vec2 coord;
     uniform sampler2D frame, depths;
     uniform vec2 pixel, sunUV;
-    uniform float sunset, dusk, sunVisible;
+    uniform float sunset, dusk, sunVisible, overcast;
     float luma(vec3 c) { return dot(c,vec3(.24,.66,.10)); }
     float noise() {
       return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
@@ -163,7 +163,7 @@
         float layer=exp(-max(0.,height-9.)*.012);
         float depth=1.-exp(-max(0.,z-18.)*(.00019+.00019*sunset+.00015*dusk));
         vec3 aerial=haze*(.38+.30*layer);
-        aerial+=vec3(1.,.43,.13)*pow(alignment,6.)*sunset*.34;
+        aerial+=vec3(1.,.43,.13)*pow(alignment,6.)*sunset*.34*(1.-overcast);
         color=mix(color,aerial,depth*(.35+.65*layer)*(1.-smoothstep(720.,2050.,z)));
       }
       vec4 wide=texture2D(soft,coord);
@@ -199,7 +199,7 @@
       radiance:{value:bright.texture},soft:{value:soft.texture},clipRange:{value:new T.Vector2()},
       sunUV:{value:new T.Vector2()},sunVisible:{value:0},lightDir:{value:null},haze:{value:scene.fog.color},
       toWorld:{value:new T.Matrix3()},eyeHeight:{value:0},focal:{value:0},
-      sunset:{value:0},dusk:{value:0},quality:{value:1}
+      sunset:{value:0},dusk:{value:0},quality:{value:1},overcast:{value:0}
     };
     const pass=(fragmentShader,params=uniforms)=>new T.Mesh(new T.PlaneGeometry(2,2),
       new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:params,depthTest:false,depthWrite:false}));
@@ -218,7 +218,7 @@
         try { await renderer.compileAsync(scene,camera); }
         finally { renderer.setRenderTarget(null); }
       },
-      render(mood,evening,economy) {
+      render(mood,overcast,economy) {
         const {x:w,y:h}=renderer.getDrawingBufferSize(size);
         hdr.setSize(w,h);
         const sw=Math.ceil(w/4),sh=Math.ceil(h/4);
@@ -233,9 +233,10 @@
         if(ahead) sun.applyMatrix4(camera.projectionMatrix);
         uniforms.sunUV.value.set(sun.x*.5+.5,sun.y*.5+.5);
         const margin=Math.max(Math.abs(sun.x),Math.abs(sun.y));
-        uniforms.sunVisible.value=ahead?1-T.MathUtils.smoothstep(margin,.94,1.24):0;
-        uniforms.sunset.value=evening>0 && evening<.5?1:0;
-        uniforms.dusk.value=evening>.5?1:0;
+        uniforms.sunVisible.value=ahead?(1-T.MathUtils.smoothstep(margin,.94,1.24))*(1-overcast):0;
+        uniforms.sunset.value=mood.index===1?1:0;
+        uniforms.dusk.value=mood.index===2?1:0;
+        uniforms.overcast.value=overcast;
         uniforms.pixel.value.set(1/w,1/h);
         uniforms.clipRange.value.set(camera.near,camera.far);
         uniforms.focal.value=camera.projectionMatrix.elements[5]*h*.5;

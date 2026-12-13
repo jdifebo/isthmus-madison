@@ -8,6 +8,8 @@ Choose **Take flight** to see the sun over Lake Monona. Use **Map** to visit Sta
 
 On WebGL 2 devices with floating-point render targets, `optics.js` adds contact shading, atmospheric scattering, bloom and reflections on damp paving. Street reflections use the current camera view and fade near the edges. The game scales resolution and detail with performance and uses direct rendering when the required WebGL features are unavailable.
 
+Choose **Rain** or press **T** to bring a summer shower across the lakes. Clouds move in before the rain starts. The streetlights come on, puddles deepen, and the pavement slowly dries once the shower passes. Try [rain on State Street](https://jdifebo.github.io/isthmus-madison/?watch=state&weather=rain) or add `?weather=rain` to the game URL to start in the rain. Weather is simulated and works offline.
+
 ## City Watch
 
 Sidewalk sets on State Street and Library Mall, a sketch circle on Capitol Square, and a meetup near Breese Stevens bring people together. Some listeners head to Route A when a set ends. A busy stop holds the bus longer while riders board. At Blair and Paterson, people getting off can gather at the crosswalk and trigger a walk phase that backs up traffic. Some riders set off on foot when the wait gets long. The simulated activities and transit run while you explore.
@@ -35,6 +37,7 @@ Choose **Start game-day arrivals** to send cars to Breese Stevens Field. Amber d
 | Open the pause map | M or Esc |
 | Hide or restore the HUD | H |
 | Open City Watch | L |
+| Toggle rain | T |
 | Return to your current starting point | R |
 | Close a panel or resume play | Esc |
 

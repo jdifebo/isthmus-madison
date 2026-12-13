@@ -19,6 +19,7 @@
   const query=new URLSearchParams(window.location.search);
   const watchQuery=query.get('watch');
   const marketDay=query.get('market')==='1';
+  let raining=query.get('weather')==='rain';
   let storage;
   try { storage=window.localStorage; } catch {}
   let cityUI,citySound;
@@ -189,6 +190,20 @@
     game.dataset.light=light;
     engine.setLight(light);
     $('light-label').textContent=lightNames[light];
+    $('light').setAttribute('aria-label',lightNames[light]+'. Change time of day');
+  }
+
+  function setRain(on) {
+    raining=on;
+    engine.weather.setRain(on);
+    $('rain').setAttribute('aria-pressed',String(on));
+    // Market and watch links load fresh worlds. Carry the selected weather across.
+    for(const link of document.querySelectorAll('#scene-toggle,.extras a')) {
+      const params=new URL(link.href).searchParams;
+      if(on) params.set('weather','rain');
+      else params.delete('weather');
+      link.href='?'+params;
+    }
   }
 
   function cityActivityOffer() {
@@ -573,7 +588,7 @@
       lastHUD=stamp;
       updateHUD();
     }
-    engine.render(seconds,state==='intro'?null:[x,z,state==='fly'?altitude:0],cameraCut);
+    engine.render(seconds,state==='intro'?null:[x,z,state==='fly'?altitude:0],cameraCut,state,reducedMotion.matches);
     if(state!=='intro') citySound.update(cityUI.read(),player(),engine.buses,engine.city.time());
   }
 
@@ -655,6 +670,7 @@
     for(const mode of travelModes) $('mode-'+mode).addEventListener('click',()=>selectMode(mode));
     $('reset').addEventListener('click',reset);
     $('light').addEventListener('click',()=>setTime((light+1)%lightNames.length));
+    $('rain').addEventListener('click',()=>setRain(!raining));
     $('map-toggle').addEventListener('click',()=>setMap(!expanded));
     $('map-close').addEventListener('click',()=>setMap(false));
     $('map-expand').addEventListener('click',()=>setMap(true));
@@ -707,6 +723,7 @@
         return;
       }
       if(event.code==='KeyM' && !event.repeat) { game.classList.remove('hud-free'); setMap(!expanded); return; }
+      if(key==='KeyT' && !event.repeat && !expanded) { setRain(!raining); return; }
       if(!event.repeat && modeKeys[key] && !expanded) { selectMode(modeKeys[key]); return; }
       if(!event.repeat && key==='KeyF' && !expanded) { selectMode(state==='fly'?'walk':'fly'); return; }
       if(state==='intro' || expanded) return;
@@ -790,12 +807,13 @@
         }
       }
       loadingProgress(5,'Reading the map');
-      engine=await world.create($('scene'),{marketDay,progress:loadingProgress});
+      engine=await world.create($('scene'),{marketDay,raining,progress:loadingProgress});
       if(engine.market) points.splice(1,0,engine.market.start);
       loadStationPoints();
       fieldMap.build(engine.rapidLines);
       navigation=MadisonNavigation.create(data.roads);
       setTime(light);
+      setRain(raining);
       engine.advanceTraffic(0,null);
       bind();
       const watchSite=watchQuery && engine.city.snapshot().activities.find(row=>row.id===watchQuery);

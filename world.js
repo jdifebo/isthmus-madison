@@ -498,12 +498,13 @@
     return texture;
   }
 
-  function pavingMaterial(sidewalk,plaza=false) {
+  function pavingMaterial(weather,sidewalk,plaza=false) {
     const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.94});
     const surface=pavingTexture(sidewalk);
     material.customProgramCacheKey=()=>plaza?'plaza stone':sidewalk?'sidewalk pavement':'road pavement';
     material.onBeforeCompile=shader=>{
       shader.uniforms.pavement={value:surface};
+      Object.assign(shader.uniforms,weather.uniforms);
       shader.vertexShader=shader.vertexShader.replace('#include <common>',`
         #include <common>
         varying vec3 pavingPosition;
@@ -514,6 +515,17 @@
         varying vec3 pavingPosition;
         varying vec2 pavingUV;
         uniform sampler2D pavement;
+        uniform float rain, rainClock, wetness;
+        float impact(vec2 p) {
+          vec2 cell=floor(p);
+          vec3 seed=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
+          seed+=dot(seed,seed.yzx+33.33);
+          vec3 h=fract((seed.xxy+seed.yzz)*seed.zyx);
+          float phase=fract(rainClock*(.87+h.z*.44)+h.z)*1.55;
+          float d=length(fract(p)-.5-(h.xy-.5)*.29);
+          float front=d-phase*.36;
+          return exp(-front*front*1400.)*max(0.,1.-phase)*smoothstep(.02,.12,phase);
+        }
       `).replace('#include <color_fragment>',`
         #include <color_fragment>
         vec2 point=pavingPosition.xz;
@@ -543,19 +555,27 @@
         wet*=1.-laneWear*.21;
       `)).replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
-        roughnessFactor=mix(.76,.21,wet*worn);
+        float splash=0.;
+        float closeUp=1.-smoothstep(5.,22.,length(vViewPosition));
+        if(rain>.001 && closeUp>0.) {
+          splash=(impact(point*2.4)+impact(point*3.6+11.))*rain*closeUp;
+        }
+        wet=mix(wet,.41+.56*wet,wetness);
+        diffuseColor.rgb*=1.-wetness*.28;
+        totalEmissiveRadiance+=splash*vec3(.067,.088,.11)*wet;
+        roughnessFactor=mix(.76,.15,wet*worn);
       `).replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>
-        normal=normalize(normal+mat3(viewMatrix)*vec3(detail-.58,0.,aggregate-.58)*.43*worn);
+        normal=normalize(normal+mat3(viewMatrix)*vec3(detail-.58,0.,aggregate-.58)*(.43+splash)*worn);
       `).replace('#include <opaque_fragment>',`
         #include <opaque_fragment>
-        gl_FragColor.a=1.-(.035+.47*wet)*(1.-smoothstep(22.,65.,length(vViewPosition)));
+        gl_FragColor.a=1.-(.035+(.47+.21*wetness)*wet)*(1.-smoothstep(22.,65.,length(vViewPosition)));
       `);
     };
     return material;
   }
 
-  function asphalt(scene,signals) {
+  function asphalt(scene,signals,pavingMaterial) {
     const sidewalk=chunkedBatch(), surfaces=chunkedBatch(), paint=chunkedBatch(), rapid=chunkedBatch(), junctions=new Map();
     const walk=new T.Color(0xb8b2a8), white=new T.Color(0xf7e9d5), yellow=new T.Color(0xe9ad46);
     const styles=[0x5a5856,0x625e5c,0x928477,0x998d7f,0x777573].map(c=>new T.Color(c));
@@ -1007,7 +1027,7 @@
     homes.complete();
   }
 
-  function capitol(scene,pediments,evening) {
+  function capitol(scene,pediments,evening,pavingMaterial) {
     const record=D.houses.find(h=>h[1]==='Wisconsin State Capitol');
     if(!record) return;
     const poly=record[4];
@@ -1305,11 +1325,11 @@
     }
   }
 
-  function waterscape(scene,sky,facades) {
+  function waterscape(scene,sky,facades,weather) {
     const water=batch();
     const color=new T.Color(0xffffff);
     for(const {poly,level} of waters) fill(water,poly,()=>level,color);
-    return MadisonAtmosphere.create(scene,water,D.bounds,D.water,sky,facades);
+    return MadisonAtmosphere.create(scene,water,D.bounds,D.water,sky,facades,weather);
   }
 
   function sailboats(scene) {
@@ -1470,7 +1490,7 @@
     return group;
   }
 
-  async function create(host,{marketDay=false,progress=()=>{}}={}) {
+  async function create(host,{marketDay=false,raining=false,progress=()=>{}}={}) {
     async function stage(value,label) {
       progress(value,label);
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
@@ -1507,7 +1527,8 @@
     sun.shadow.normalBias=.055;
     sun.shadow.camera.updateProjectionMatrix();
     scene.add(hemisphere,sun,sun.target,fillLight);
-    const atmosphere=waterscape(scene,photos.sky,photos.facades);
+    const weather=MadisonWeather.create(scene,random,raining);
+    const atmosphere=waterscape(scene,photos.sky,photos.facades,weather);
     const sail=sailboats(scene);
     const evening={value:0};
     const wind={value:0};
@@ -1515,10 +1536,11 @@
     const layout=streetLayout();
     const rapid=MadisonTraffic.network(D,layout,marketDay);
     layout.stops.push(...rapid.curbs);
-    const stencils=asphalt(scene,layout.signals);
+    const paving=pavingMaterial.bind(null,weather);
+    const stencils=asphalt(scene,layout.signals,paving);
     const data=D;
     const geo={data,ground,nearestRoad,inBuilding,onWater,random,clamp,batch,box,cylinder,mergeLandmark,
-      area,center,bounds,inPolygon,indexGrid,segmentDistance,chunkedBatch,triangulate,roofLevels,pavingMaterial,fill,
+      area,center,bounds,inPolygon,indexGrid,segmentDistance,chunkedBatch,triangulate,roofLevels,pavingMaterial:paving,fill,
       streetCandidates:(x,z)=>roadGrid.at(x,z)};
     const streets=MadisonStreetscape.create(scene,{...layout,stencils},geo,wind);
     const lightStreet=streetLights(scene);
@@ -1526,7 +1548,7 @@
     const homes=MadisonHomes.create(scene,geo,evening);
     const stadium=MadisonPlaces.create(scene,geo);
     cityBlocks(scene,photos,evening,homes,stadium);
-    capitol(scene,photos.pediments,evening);
+    capitol(scene,photos.pediments,evening,paving);
     terrace(scene,evening);
     const storefronts=MadisonStorefronts.create(scene,geo,photos.interiors,evening);
     await stage(78,marketDay?'Setting up the market':'Adding trees and traffic');
@@ -1550,16 +1572,13 @@
       mood=atmosphere.setLight(i,renderer);
       sun.color.set(mood.warmth);
       shadowX=shadowZ=Infinity;
-      sun.intensity=mood.sun;
-      hemisphere.intensity=mood.fill;
-      hemisphere.color.set(mood.ambient);
       hemisphere.groundColor.set(mood.bounce);
       fillLight.color.set(i===1?0xffcf9c:0xc1d6ed);
-      fillLight.intensity=i===1?.69:i===2?.14:.22;
-      scene.fog.color.set(mood.fog);
-      scene.fog.density=mood.density;
       renderer.toneMappingExposure=mood.exposure;
-      evening.value=i===2?.92:i===1?.29:0;
+      lightWeather();
+    }
+    function lightWeather() {
+      weather.light(mood.index,mood,sun,hemisphere,fillLight,evening);
       lightStreet(evening.value);
       streets.light(evening.value);
       stadium?.(evening.value);
@@ -1584,16 +1603,17 @@
     const viewDirection=new T.Vector3();
     await stage(94,'Preparing the first view');
     await optics.compile();
-    return {camera,car,market,parking,city,canvas:renderer.domElement,setLight,trafficBlocked:traffic.blocked,buses:traffic.buses,
+    return {camera,car,market,parking,city,weather,canvas:renderer.domElement,setLight,trafficBlocked:traffic.blocked,buses:traffic.buses,
       transit:traffic.transit,tripSnapshots:traffic.tripSnapshots,trackTrip:traffic.trackTrip,
       roadwork:traffic.roadwork,setRoadwork:traffic.setRoadwork,
       congestion:traffic.congestion,toggleArrivals:traffic.toggleArrivals,advanceTraffic(time,player,driving=false) {
         city.advance(time,(a,b)=>traffic.crossingClear(a,b,driving?player:null));
         traffic.advance(time,player);
       },platforms:layout.stops,
-      rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false) {
+      rapidLines:rapid.routes.filter(route=>route.kind==='bus').map(route=>route.line.points),render(seconds,player=null,cameraCut=false,mode='intro',instant=false) {
       const elapsed=lastFrame?seconds-lastFrame:0;
       lastFrame=seconds;
+      if(weather.advance(elapsed,reducedDetail,instant,Number(mode==='ride'))) lightWeather();
       if(elapsed>0 && elapsed<1 && !cameraCut) frameTime=mix(frameTime,Math.min(.2,elapsed),.10);
       if(!software) {
         if(frameTime>.065) reducedDetail=true;
@@ -1651,7 +1671,7 @@
       if(frameTime>.073) reflectionQuality=false;
       if(!software && frameTime<.034) reflectionQuality=true;
       atmosphere.render(renderer,camera,seconds,reflectionQuality && Boolean(nearLake) && !cameraCut,!refreshShadow);
-      optics.render(mood,evening.value,player && reducedDetail);
+      optics.render(mood,weather.uniforms.overcast.value,player && reducedDetail);
     }};
   }
 

@@ -52,7 +52,9 @@ svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width:
 .rail-actions { display: flex; gap: 8px; }
 .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 7px; }
 .rail-actions .glass, .travel, .control-bar, .speedometer { backdrop-filter: blur(16px); box-shadow: 0 4px 18px #06142320; }
-.rail-actions :is(#light,#map-toggle) { display: flex; align-items: center; gap: 9px; }
+.rail-actions :is(#light,#map-toggle,#rain) { display: flex; align-items: center; gap: 9px; }
+#rain[aria-pressed="true"] { background: #163e52eb; color: #cdf5ff; border-color: #9cdced; }
+#rain[aria-pressed="true"] svg { color: #a6eaff; }
 .rail-actions svg { color: var(--accent); width: 18px; }
 .rail-actions .cycle { width: 13px; color: var(--dim); }
 #light :is(.moon,.sun), [data-light="0"] #light .sunset, [data-light="2"] #light .sunset { display: none; }
@@ -363,12 +365,12 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   #altimeter { bottom: 281px; }
   .flying .control-bar .flight-hint { display: none; }
 }
-@media (max-width: 1190px) {
+@media (max-width: 1370px) {
   .playing .rail-actions :is(kbd,.cycle) { display: none; }
   .playing .rail-actions .small { padding-inline: 8px; }
   .travel { left: 39%; }
 }
-@media (max-width: 830px) {
+@media (max-width: 965px) {
   .travel { top: auto; bottom: 69px; left: 18px; transform: none; }
   .playing .wordmark span, .rail-actions .cycle { display: none; }
 }
@@ -385,6 +387,11 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
   .wordmark span { display: none; }
   .rail-actions :is(kbd,svg.cycle), .playing .rail-actions svg { display: none; }
   .rail-actions :is(#light,#map-toggle) { gap: 5px; }
+  .playing .rail-actions #rain svg { display: block; }
+  .rail-actions #rain span { display: none; }
+  .playing .rail { padding-inline: 10px; gap: 4px; }
+  .playing .rail-actions .small { padding-inline: 6px; }
+  .rail-actions #rain { padding-inline: 8px; }
   .rail-actions .small { font-size: 13px; }
   .extras { gap: 12px; }
   .extras a { font-size: 13px; gap: 6px; }
@@ -401,7 +408,10 @@ kbd { font: 600 11px/1.4 system-ui, sans-serif; padding: 1px 4px; border: 1px so
 @media (max-width: 370px) {
   .playing .rail { padding-inline: 8px; gap: 4px; }
   .playing .rail-actions .small { font-size: 12px; padding-inline: 5px; }
-  .playing .mark { width: 30px; }
+  .playing .mark { width: 24px; }
+  .playing #light #light-label { display: none; }
+  .playing #light svg:first-child { display: block; }
+  #game:not(.playing) .rail { padding-inline: 10px; }
   .playing .map-card:not(.expanded) { width: 124px; right: 10px; }
   .extras svg { display: none; }
 }
