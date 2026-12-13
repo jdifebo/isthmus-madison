@@ -146,7 +146,11 @@
       });
       person({lane,signals,along:s,direction:rng()<.5?-1:1});
     }
-    for(const actor of city?.people || []) person({cityActor:actor});
+    for(const actor of city?.people || []) {
+      person({cityActor:actor});
+      const {jacket,trousers,skin,hair}=walkers.at(-1);
+      actor.appearance={jacket,trousers,skin,hair};
+    }
     if(!walkers.length) return ()=>{};
     const crossings=layout.signals.filter(({x,z})=>x>=-1004&&x<=-191&&Math.abs(z-(.021*x-1.8))<11)
       .map(signal=>({signal,axis:Math.abs(signal.axes[0].dx)>Math.abs(signal.axes[1].dx)?0:1}));
@@ -288,7 +292,8 @@
         }
         const performing=actor?.phase==='perform';
         const music=performing && (actor.feature==='library'||actor.feature==='state');
-        const cover=performing || !walker.umbrella?0:T.MathUtils.smoothstep(rain.value,walker.openAt,walker.openAt+.25);
+        const cover=performing || actor?.phase==='boarding' || !walker.umbrella?0:
+          T.MathUtils.smoothstep(rain.value,walker.openAt,walker.openAt+.25);
         if(cover>0) {
           place(covers,.224,1.856+bob,.159,-.093,cover,1,cover,walker.umbrella);
           place(handles,.224,1.596+bob,.183,-.093,1,1,1,shoeColor);

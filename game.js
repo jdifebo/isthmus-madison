@@ -55,7 +55,7 @@
   let x=focus.x,z=focus.z,yaw=focus.yaw,pitch=-.035,speed=0,steer=0,walkTime=0,walkAmount=0;
   let altitude=0, airX=0, airY=0, airZ=0, groundReturn=points[0];
   let pointer=null, previous=0, lastHUD=-1, lastRender=0, snap=true;
-  let rideView=null,rideLook=0,stopRequested=false;
+  let rideView=null,rideLook=0,seat=0,stopRequested=false;
   const fieldMap=MadisonFieldMap.create(map,data,storage);
   const roadText=road=>road.name.replace(/\b(North|South|East|West)\b/g,word=>word[0]+'.');
   let navigation,manualTarget=null,gpsCache=null;
@@ -349,11 +349,22 @@
   function startRide(stationId,direction=null) {
     const boarded=direction===null?engine.transit.board(x,z):engine.transit.summon(stationId,direction);
     if(!boarded) { toast('No coach is available here.');return; }
-    rideView=engine.transit.ride();
-    rideLook=.10;
+    seat=0;
+    rideView=engine.transit.ride(seat);
+    rideLook=rideView.view.look;
     pitch=-.025;
     stopRequested=false;
     changeMode('ride');
+  }
+
+  function changeSeat() {
+    if(state!=='ride') return;
+    seat=(seat+1)%MadisonCoach.views.length;
+    rideView=engine.transit.ride(seat);
+    rideLook=rideView.view.look;
+    pitch=-.045;
+    snap=true;
+    updateHUD();
   }
 
   function transitMenu() {
@@ -551,7 +562,7 @@
     const lake=state==='fly'?world.lakeName(x,z):'';
     const name=lake || (distance<(nearby.transit?53:165)?nearby.name:road?.distance<42?road.name:'Downtown Madison');
     $('place-name').textContent=rideView?'Metro Rapid':name;
-    $('location-name').textContent=rideView?(road?.distance<40?roadText(road):'Madison, Wisconsin'):
+    $('location-name').textContent=rideView?rideView.view.name+' · '+(road?.distance<40?roadText(road):'Madison, Wisconsin'):
       road?.distance<34 && name!==road.name?roadText(road):'Madison, Wisconsin';
     $('map-status').textContent=state==='intro'?'Capitol Square':rideView?'Route A · '+(rideView.station || rideView.direction):name;
     $('speed').textContent=String(Math.round(Math.abs(speed)*2.23694));
@@ -580,7 +591,7 @@
     lastRender=stamp;
     engine.advanceTraffic(state==='intro'?0:seconds,state==='walk' || state==='drive'?[x,z]:null,state==='drive');
     if(state==='ride') {
-      rideView=engine.transit.ride();
+      rideView=engine.transit.ride(seat);
       if(rideView?.open && (stopRequested || rideView.final)) stepOff();
     }
     const cameraCut=snap;
@@ -644,6 +655,7 @@
     $('fly').addEventListener('click',()=>changeMode('fly',flyover));
     $('ride-start').addEventListener('click',()=>visitPlatform(firstRide));
     $('transit-action').addEventListener('click',busAction);
+    $('seat').addEventListener('click',changeSeat);
     $('transit-destinations').addEventListener('click',transitMenu);
     $('transit-close').addEventListener('click',()=>transitDialog.close());
     $('market-browse').addEventListener('click',()=>browseMarket());
@@ -740,6 +752,7 @@
       if(!event.repeat && key==='KeyF' && !expanded) { selectMode(state==='fly'?'walk':'fly'); return; }
       if(state==='intro' || expanded) return;
       if(key==='KeyV' && !event.repeat) { $('sound-toggle').click(); return; }
+      if(key==='KeyQ' && !event.repeat) { changeSeat(); return; }
       if(key==='KeyL' && !event.repeat) {
         game.classList.remove('hud-free');
         $('help').hidden=true;

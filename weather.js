@@ -89,7 +89,8 @@
       if(ride) {
         // Match the offset seat in the front section of the articulated bus.
         const dx=Math.sin(ride.yaw),dz=-Math.cos(ride.yaw);
-        roof.set(x+dx*1.43+dz*.63,z+dz*1.43-dx*.63,dx,dz);
+        const {along,across}=ride.view;
+        roof.set(x-dx*along-dz*across,z-dz*along+dx*across,dx,dz);
         size.set(5.1,1.27,y+1.1);
         return 1;
       }

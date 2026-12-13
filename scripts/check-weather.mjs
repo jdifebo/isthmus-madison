@@ -5,6 +5,7 @@ const require=createRequire(import.meta.url);
 globalThis.window=globalThis;
 globalThis.THREE=require('../assets/three.min.js');
 require('../weather.js');
+require('../coach.js');
 
 const scene=new THREE.Scene();
 const weather=MadisonWeather.create(scene,()=>Math.random,false);
@@ -48,7 +49,10 @@ camera.position.z+=2;
 assert.equal(weather.shelterAt(camera,null),0);
 camera.position.set(10,4,8);
 assert.equal(weather.shelterAt(camera,null),0);
-assert.equal(weather.shelterAt(camera,{yaw:Math.PI/2}),1);
-assert.ok(Math.abs(weather.uniforms.roof.value.x-11.43)<.001);
-assert.ok(Math.abs(weather.uniforms.roof.value.y-7.37)<.001);
+for(const view of MadisonCoach.views) {
+  camera.position.set(10+view.along,4,8-view.across);
+  assert.equal(weather.shelterAt(camera,{yaw:Math.PI/2,view}),1);
+  assert.ok(Math.abs(weather.uniforms.roof.value.x-10)<.001);
+  assert.ok(Math.abs(weather.uniforms.roof.value.y-8)<.001);
+}
 console.log('Weather transitions, drying, reduced motion and shelter bounds passed.');

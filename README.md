@@ -35,6 +35,7 @@ Choose **Start game-day arrivals** to send cars to Breese Stevens Field. Amber d
 | Brake in the car | Space |
 | Walk / drive / fly | 1 / 2 / 3 |
 | Interact, browse a stall, or board or exit the bus | E near an interaction or on the bus |
+| Change seats aboard Metro Rapid | Q |
 | Take off / land | F |
 | Open the pause map | M or Esc |
 | Hide or restore the HUD | H |
@@ -57,6 +58,8 @@ Articulated Route A buses run between East Campus and Baldwin. Eastbound buses f
 Open the game with `?stop=paterson` to start at the station. The same shortcut works for Blair and Baldwin. [Start at Paterson](https://jdifebo.github.io/isthmus-madison/?stop=paterson)
 
 Choose **Ride Metro Rapid** at the title screen to start at the eastbound State Street shelter. Press **E** at any departing platform to summon a bus or board one already there. Drag to look around, press **E** to request the next stop, or choose **Express** to instantly reach a stop ahead. The playable ride ends at Baldwin eastbound and East Campus westbound. [Start at the eastbound State Street shelter](https://jdifebo.github.io/isthmus-madison/?stop=state-east&platform=1)
+
+Press **Q** or tap **Change seat** to cycle through the aisle, right window, left window, and front row. Look for the people you saw waiting on the platform. They keep their seats until their stop. Try the left window in the rain at blue hour to see the lights of State Street through the droplets on the glass.
 
 Choose **Saturday Market** to walk Capitol Square among shoppers and browse produce, flowers, bread, and cheese at fictional stalls. Use **Regular day** to return to the usual scene. On market days, simulated Route A buses use a detour based on the city's Outer Loop, with temporary Square stops on East Doty and West Dayton. [Enter Saturday Market](https://jdifebo.github.io/isthmus-madison/?market=1) · [Dane County Farmers’ Market](https://dcfm.org/index.php?p=markets%2Fsaturday-on-the-square) · [City street closures](https://www.cityofmadison.com/news/2026-04-07/street-closures-for-dane-county-farmers-market-on-the-square) · [Metro's downtown routing study](https://www.cityofmadison.com/metro/documents/brt/downtownrouting.pdf)
 

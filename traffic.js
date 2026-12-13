@@ -465,12 +465,12 @@
     const tire=coat(0x242726),hub=coat(0xb7c2c2),dark=coat(0x25343a);
     const glass=new T.MeshStandardMaterial({color:0x4f6a78,metalness:.55,roughness:.14,side:T.DoubleSide});
     const busGlass=glass.clone();
-    const clearGlass=new T.MeshPhongMaterial({color:0x82b4c9,transparent:true,opacity:.14,depthWrite:false,
-      specular:0xc6dae2,shininess:74,side:T.DoubleSide});
+    const clearGlass=MadisonCoach.passengerGlass(geo.weather);
     const white=coat(0xe3e8de),navy=coat(0x15334f),blue=coat(0x328fc0),lightBlue=coat(0x81cfe2);
     const interior=coat(0x545b61),pole=coat(0xdaba63);
     const seatCloth=coat(0x366075),seatBack=coat(0x33464e),ceiling=coat(0xc7cdca),wallLiner=coat(0xa1a6a4);
     const cabinLight=new T.MeshBasicMaterial({color:0xe4edd8});
+    const liners=new Map();
     const whiteLamp=new T.MeshBasicMaterial({color:0xffe9bf});
     const redLamp=new T.MeshBasicMaterial({color:0xcf493b});
     const amberLamp=new T.MeshBasicMaterial({color:0xf0a143});
@@ -549,8 +549,10 @@
             box(detail,.62,.337,.059,side*.84,1.263,z-.144,seatCloth).rotation.x=-.083;
             box(detail,.119,.071,.08,side*.47,1.365,z-.235,pole);
           }
-          for(const z of front?[-3.39,-.86,2.49,4.43]:[-2.48,-.54,1.69]) {
-            cylinder(detail,.018,.018,1.96,side*.44,1.57,z,pole,8);
+          for(const z of front?[-3.39,-.86,1.14,2.9]:[-2.48,-.54,1.69]) {
+            const entrance=front && z>2;
+            cylinder(detail,.018,.018,2.09,side*(entrance?.96:.44),1.635,z,pole,10);
+            if(entrance) continue;
             const loop=box(detail,.036,.23,.043,side*.80,2.30,z+.36,dark);
             loop.rotation.z=side*.12;
             box(detail,.117,.033,.058,side*.80,2.194,z+.36,pole);
@@ -561,7 +563,7 @@
         }
         if(front) {
           box(detail,1.81,.265,.43,0,1.115,4.59,dark);
-          box(detail,.60,.66,.55,.82,.838,4.35,wallLiner);
+          box(detail,.60,.66,.55,.82,.838,4.35,interior);
           box(detail,.46,.137,.46,.74,1.13,4.07,seatCloth);
           box(detail,.435,.48,.10,.74,1.34,3.87,seatBack);
           const wheel=new T.Mesh(new T.TorusGeometry(.157,.022,8,20),dark);
@@ -570,13 +572,20 @@
           detail.add(wheel);
           box(detail,.16,.52,.16,-.68,1.095,4.04,dark);
           box(detail,.14,.076,.055,-.68,1.34,3.958,blue);
-          box(detail,1.42,.26,.071,-.07,2.50,3.40,dark);
+          box(detail,1.51,.29,.071,-.07,2.36,3.40,dark);
         }
         mergeLandmark(detail);
+        for(const mesh of detail.children) {
+          mesh.castShadow=mesh.receiveShadow=false;
+          const m=mesh.material;
+          if(m===cabinLight) continue;
+          if(!liners.has(m)) liners.set(m,MadisonCoach.interior(m,m===seatCloth || m===seatBack));
+          mesh.material=liners.get(m);
+        }
         if(front) {
           nextSign=textSign('ROUTE A',1.32,.24,'#162124','#ffcd74');
           nextSign.rotation.y=Math.PI;
-          nextSign.position.set(-.07,2.50,3.360);
+          nextSign.position.set(-.07,2.36,3.348);
           detail.add(nextSign);
         }
         detail.visible=false;
@@ -732,6 +741,7 @@
 
   function create(scene,geo,layout,routes,parking,city) {
     const models=vehicleModels(scene,geo);
+    const occupants=MadisonCoach.occupants();
     if(parking) models.parked(parking.parked);
     const rng=geo.random(421433);
     let model=0,lastTime,passenger=null;
@@ -1197,10 +1207,11 @@
     function release() {
       if(!passenger) return;
       passenger.actor.passengerView(false);
+      occupants.release();
       passenger=null;
     }
 
-    function ride() {
+    function ride(viewIndex=0) {
       if(!passenger) return null;
       const {actor,route}=passenger;
       const current=route.stations[actor.stop] || route.stations.at(-1);
@@ -1209,10 +1220,12 @@
       const open=doorsOpen(actor)>=.74;
       const final=stopped&&!next;
       const cabin=pose(route.line,actor.s-5.02);
-      const seatAlong=-1.43,seatAcross=-.63;
+      const view=MadisonCoach.views[viewIndex];
+      const {along:seatAlong,across:seatAcross}=view;
+      occupants.update(actor);
       actor.display(stopped?current.name.toUpperCase():('NEXT  '+(next?.name || current.name).toUpperCase()));
-      return {x:cabin.x+cabin.dx*seatAlong+cabin.dz*seatAcross,
-        y:cabin.y+1.94+Math.sin(cabin.slope)*seatAlong,
+      return {view,x:cabin.x+cabin.dx*seatAlong+cabin.dz*seatAcross,
+        y:cabin.y+(view.standing?2.19:1.94)+Math.sin(cabin.slope)*seatAlong,
         z:cabin.z+cabin.dz*seatAlong-cabin.dx*seatAcross,yaw:Math.atan2(cabin.dx,-cabin.dz),
         direction:route.direction>0?'Eastbound':'Westbound',station:stopped?current.name:null,next:next?.name,
         final,open,speed:actor.speed,riders:actor.riders?.length || 0};
